@@ -1,0 +1,24 @@
+/* Variabili di stile che online fornisce la piattaforma della dashboard */
+:root {
+  --font-anthropic-sans: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --color-fg: #1d2733;
+  --color-fg-muted: #5f6b78;
+  --color-bg: #f3f5f8;
+  --color-panel: #ffffff;
+  --color-border-line: #dbe1e8;
+  --color-warn: #c76a00;
+  --color-bad: #d23c3c;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 28px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 18px; --cds-pad-xl: 24px;
+  --cds-radius: 6px;
+  --cds-font-size-caption: .78rem; --cds-font-size-body: .92rem; --cds-font-size-heading: 1.15rem; --cds-font-size-title: 2rem;
+  --cds-font-weight-medium: 600;
+  --cds-dur-slow: .25s; --cds-ease-out: cubic-bezier(.2, .8, .2, 1);
+  --cds-chart-grid: #e6ebf0; --cds-chart-axis: #9aa6b2; --cds-chart-muted: #b8c2cc; --cds-chart-reference: #6b7785;
+  --cds-surface-popover: #ffffff; --cds-border: #d5dce4; --cds-shadow-popover: 0 6px 20px rgba(10, 30, 60, .15);
+  --cds-text-secondary: #5f6b78;
+}
+html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); }
+#dash-root { max-width: 1400px; margin: 0 auto; padding: 16px; }
+[hidden] { display: none !important; }

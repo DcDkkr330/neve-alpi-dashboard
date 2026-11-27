@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Content-Security-Policy: il browser carica script, stili e dati SOLO da questo sito.
+     Se un giorno un dato contenesse codice, il browser si rifiuterebbe di caricarlo da altrove.
+     'unsafe-inline' serve perché questa pagina ha script e stili scritti dentro l'HTML. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Neve Alpi – mappa, tabella e grafici</title>
+<link rel="stylesheet" href="tema.css">
+<script src="d3.min.js"></script>
+<script src="dash-locale.js"></script>
+</head>
+<body>
+<div id="dash-root" lang="it">
+<meta name="dash-one-writer">
+<style>
+  .mt { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+  .mt b { font-weight: var(--cds-font-weight-medium); }
+
+  /* Hero, stile "meteo adesso" */
+  .mt-hero { position: relative; overflow: hidden; border-radius: calc(var(--cds-radius) * 3); color: #fff;
+    background: linear-gradient(160deg, #0a2a6b 0%, #1b56c4 48%, #5d9cf5 82%, #a9cdfb 100%);
+    padding: var(--cds-pad-xl) var(--cds-pad-xl) calc(var(--cds-pad-xl) * 2.6); }
+  .mt-hero > * { position: relative; z-index: 1; }
+  .mt-hero .mt-mont { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 38%; z-index: 0; }
+  .mt-hero .mt-flakes { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; opacity: .5; }
+  .mt-eyebrow { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); letter-spacing: .06em; text-transform: uppercase; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); padding: var(--cds-pad-xs) var(--cds-pad-sm); border-radius: 999px; backdrop-filter: blur(6px); }
+  .mt-eyebrow i { width: .5rem; height: .5rem; border-radius: 50%; background: #7CFFB2; box-shadow: 0 0 0 3px rgba(124,255,178,.25); }
+  .mt-hero h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: var(--cds-gap-md) 0 var(--cds-gap-xs); }
+  .mt-hero .mt-sub { margin: 0; max-width: 46rem; color: rgba(255,255,255,.86); font-size: var(--cds-font-size-body); }
+  .mt-now { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--cds-gap-lg); margin-top: var(--cds-gap-lg); }
+  .mt-now .mt-ico { width: 4.5rem; height: 4.5rem; flex: none; filter: drop-shadow(0 4px 12px rgba(0,0,0,.25)); }
+  .mt-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(3.5rem, 11vw, 6.5rem); line-height: .9; letter-spacing: -.02em; }
+  .mt-big small { font-size: .35em; letter-spacing: 0; margin-left: .15em; opacity: .85; }
+  .mt-now-txt { display: flex; flex-direction: column; gap: 2px; padding-bottom: .4rem; }
+  .mt-now-txt span { font-size: var(--cds-font-size-caption); color: rgba(255,255,255,.8); text-transform: uppercase; letter-spacing: .06em; }
+  .mt-now-txt b.mt-place { font-size: var(--cds-font-size-heading); }
+
+  /* Tile in evidenza */
+  .mt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); gap: var(--cds-gap-md); margin-top: calc(var(--cds-gap-xl) * -2.2); padding: 0 var(--cds-pad-md); position: relative; z-index: 2; }
+  .mt-tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: calc(var(--cds-radius) * 2); padding: var(--cds-pad-md) var(--cds-pad-lg); box-shadow: 0 10px 30px -18px rgba(10,42,107,.55); display: flex; flex-direction: column; gap: var(--cds-gap-xs); min-width: 0; }
+  .mt-tile-h { display: flex; align-items: center; gap: var(--cds-gap-sm); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); text-transform: uppercase; letter-spacing: .05em; }
+  .mt-tile-h svg { width: 1.6rem; height: 1.6rem; flex: none; padding: .3rem; border-radius: 50%; }
+  .mt-ic-snow { background: rgba(26,163,255,.14); color: #1a8fe0; }
+  .mt-ic-depth { background: rgba(99,102,241,.14); color: #6366f1; }
+  .mt-ic-wind { background: rgba(20,184,166,.15); color: #0f9e8e; }
+  .mt-ic-cold { background: rgba(56,189,248,.16); color: #0284c7; }
+  .mt-ic-st { background: rgba(124,135,155,.16); color: var(--color-fg-muted); }
+  .mt-tile .mt-val { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .mt-tile .mt-val small { font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); color: var(--color-fg-muted); margin-left: .2em; }
+  .mt-tile .mt-where { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Schede di navigazione */
+  .mt-tabs { display: flex; gap: var(--cds-gap-xs); border-bottom: 1px solid var(--color-border-line); overflow-x: auto; }
+  .mt-tab { font: inherit; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); cursor: pointer; background: none; border: none; border-bottom: 2px solid transparent; color: var(--color-fg-muted); padding: var(--cds-pad-sm) var(--cds-pad-md); margin-bottom: -1px; display: inline-flex; align-items: center; gap: var(--cds-gap-xs); white-space: nowrap; }
+  .mt-tab svg { width: 1.1rem; height: 1.1rem; }
+  .mt-tab:hover { color: var(--color-fg); }
+  .mt-tab.on { color: #1b56c4; border-bottom-color: #1b56c4; }
+
+  /* Filtri regione */
+  .mt-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cds-gap-sm); }
+  .mt-chips { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); }
+  .mt-chip { font: inherit; font-size: var(--cds-font-size-body); cursor: pointer; padding: var(--cds-pad-xs) var(--cds-pad-md); border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); transition: background var(--cds-dur-slow), color var(--cds-dur-slow); }
+  .mt-chip:hover { border-color: #1b56c4; }
+  .mt-chip.on { background: #1b56c4; border-color: #1b56c4; color: #fff; }
+  .mt-lbl { align-self: center; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .05em; margin-right: 2px; min-width: 4.2rem; }
+  .mt-search { position: relative; flex: 1 1 14rem; max-width: 22rem; }
+  .mt-search svg { position: absolute; left: .7rem; top: 50%; width: 1rem; height: 1rem; transform: translateY(-50%); color: var(--color-fg-muted); }
+  .mt-search input { width: 100%; box-sizing: border-box; font: inherit; font-size: var(--cds-font-size-body); padding: var(--cds-pad-xs) var(--cds-pad-sm) var(--cds-pad-xs) 2.1rem; border: 1px solid var(--color-border-line); border-radius: 999px; background: var(--color-panel); color: var(--color-fg); }
+
+  .mt-page { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+  .mt-sec h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+  .mt-sec .mt-note { margin: var(--cds-gap-xs) 0 var(--cds-gap-md); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+
+  /* Schede località, come le card del meteo per città */
+  .mt-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--cds-gap-md); min-height: 10rem; }
+  .mt-card { position: relative; overflow: hidden; border-radius: calc(var(--cds-radius) * 2); border: 1px solid var(--color-border-line); background: linear-gradient(180deg, rgba(93,156,245,.16), rgba(93,156,245,0) 60%), var(--color-panel); padding: var(--cds-pad-md) var(--cds-pad-lg); display: grid; grid-template-columns: 1fr auto; gap: var(--cds-gap-sm) var(--cds-gap-md); }
+  .mt-card.top { background: linear-gradient(160deg, #1b56c4, #5d9cf5); color: #fff; border-color: transparent; }
+  .mt-card.top .mt-c-meta, .mt-card.top .mt-c-lbl { color: rgba(255,255,255,.82); }
+  .mt-card .mt-c-name { font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-body); line-height: 1.25; }
+  .mt-card .mt-c-meta { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .mt-card .mt-c-big { font-family: var(--font-anthropic-serif); font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .mt-card .mt-c-big small { font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-caption); margin-left: .15em; opacity: .8; }
+  .mt-card .mt-c-lbl { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .mt-gauge { grid-row: 1 / span 3; grid-column: 2; width: .55rem; border-radius: 999px; background: rgba(127,140,160,.22); position: relative; overflow: hidden; align-self: stretch; min-height: 5rem; }
+  .mt-gauge i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 999px; background: linear-gradient(0deg, #9fd2ff, #ffffff); box-shadow: inset 0 0 0 1px rgba(27,86,196,.35); }
+  .mt-stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--cds-gap-xs); border-top: 1px solid var(--color-border-line); padding-top: var(--cds-pad-sm); }
+  .mt-card.top .mt-stats { border-top-color: rgba(255,255,255,.3); }
+  .mt-stats div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .mt-stats span { font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+  .mt-stats b { font-variant-numeric: tabular-nums; font-size: var(--cds-font-size-body); white-space: nowrap; }
+
+  /* Tabella */
+  .mt-panel { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: calc(var(--cds-radius) * 2); padding: var(--cds-pad-lg); }
+  .mt-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-lg); margin: 0 0 var(--cds-gap-md); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .mt-legend span { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); }
+  .mt-legend i { display: inline-block; width: 1.1rem; height: .7rem; border-radius: 999px; }
+  .mt-wrap { overflow: auto; max-height: 72vh; }
+  .mt-table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; min-width: 52rem; }
+  .mt-table th { text-align: right; font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: bottom; position: sticky; top: 0; background: var(--color-panel); z-index: 1; }
+  .mt-table td { text-align: right; padding: var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); font-size: var(--cds-font-size-body); }
+  .mt-table tbody tr:hover td { background: rgba(93,156,245,.08); }
+  .mt-table th:first-child, .mt-table td:first-child, .mt-table th:nth-child(2), .mt-table td:nth-child(2) { text-align: left; }
+  .mt-table tr:last-child td { border-bottom: none; }
+  .mt-table td:first-child { font-weight: var(--cds-font-weight-medium); }
+  .mt-table th.mt-key { color: var(--color-fg); }
+  .mt-table td.mt-na { color: var(--color-fg-muted); }
+  .mt-reg { display: inline-block; font-size: var(--cds-font-size-caption); padding: 1px var(--cds-pad-sm); border-radius: 999px; background: rgba(127,140,160,.15); color: var(--color-fg-muted); white-space: nowrap; }
+  .mt-table td.mt-flag, .mt-table td.mt-flag b, .mt-table td.mt-flag .mt-pill { font-style: italic; color: var(--color-warn); }
+  .mt-table td a.mt-link { color: inherit; text-decoration: underline; text-decoration-color: var(--color-border-line); text-underline-offset: 3px; }
+  .mt-table td a.mt-link:hover { text-decoration-color: currentColor; }
+  .mt-table td a.mt-link::after { content: " ↗"; color: var(--color-fg-muted); font-weight: 400; }
+  a.mt-cam { display: inline-flex; align-items: center; gap: 3px; font-size: var(--cds-font-size-caption); font-weight: 400; color: #1b56c4; text-decoration: none; padding: 0 .4rem; border-radius: 999px; background: rgba(27,86,196,.1); white-space: nowrap; vertical-align: middle; }
+  a.mt-cam:hover { background: rgba(27,86,196,.2); }
+  a.mt-cam svg { width: .9rem; height: .9rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+  .mt-card a.mt-cam { margin-top: 4px; }
+  .mt-card.top a.mt-cam { color: #fff; background: rgba(255,255,255,.22); }
+  .mt-pill { display: inline-block; min-width: 2.4rem; text-align: center; padding: .05rem .5rem; border-radius: 999px; line-height: 1.5; }
+  .mt-s1 { background: rgba(26,163,255,.12); color: #1a7fd0; }
+  .mt-s2 { background: rgba(26,163,255,.28); color: #0c64b0; font-weight: var(--cds-font-weight-medium); }
+  .mt-s3 { background: #1aa3ff; color: #fff; font-weight: var(--cds-font-weight-medium); box-shadow: 0 0 0 3px rgba(26,163,255,.25); }
+  .mt-w3 { background: #ff3b3b; color: #fff; font-weight: var(--cds-font-weight-medium); box-shadow: 0 0 0 3px rgba(255,59,59,.22); }
+  .mt-t-deep { color: #2b59d9; font-weight: var(--cds-font-weight-medium); }
+  .mt-t-cold { color: #3a8ee6; }
+  .mt-t-warm { color: #e0731a; }
+  .mt-q::after { content: "?"; margin-left: 0.15rem; font-weight: 700; font-style: normal; color: var(--color-warn); }
+  .mt-q { cursor: help; }
+  .mt-barc { display: flex; align-items: center; justify-content: flex-end; gap: var(--cds-gap-sm); }
+  .mt-barc span.mt-track { flex: 1; max-width: 8rem; height: 0.5rem; border-radius: 999px; background: var(--cds-chart-grid); overflow: hidden; }
+  .mt-barc span.mt-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #9fd2ff, #1b56c4); }
+  .mt-barc span.mt-fill.mt-muted { background: var(--cds-chart-muted); }
+  .mt-barc b { min-width: 2.5rem; }
+  .mt-foot { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: var(--cds-gap-md) 0 0; }
+
+  /* Mappa */
+  .mt-mlegend i { width: 1rem; height: 1rem; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }
+  .mt-mlegend i.mt-dub { background: transparent; border: 2px dashed #e0731a; }
+  .mt-mlegend i.mt-none { width: .45rem; height: .45rem; background: var(--cds-chart-muted); border: none; }
+  .mt-opt { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); cursor: pointer; margin-bottom: var(--cds-gap-sm); }
+  .mt-mapbox { position: relative; min-height: 26rem; border-radius: var(--cds-radius); overflow: hidden; background: #dfe9f2; touch-action: none; }
+  .mt-mapbox svg { display: block; cursor: grab; }
+  .mt-mapbox svg:active { cursor: grabbing; }
+  .mt-zoom { position: absolute; right: var(--cds-pad-sm); top: var(--cds-pad-sm); display: flex; flex-direction: column; gap: 4px; z-index: 2; }
+  .mt-zoom button { font: inherit; font-size: 1rem; width: 2rem; height: 2rem; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; line-height: 1; }
+
+  /* Grafici */
+  .mt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: var(--cds-gap-md); }
+  .mt-chart { position: relative; min-height: 22rem; }
+  .mt-chart svg { display: block; overflow: visible; }
+  .mt-chart text { font-family: var(--font-anthropic-sans); }
+  .mt-pick { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-md); }
+  .mt-pick label { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .mt-pick label i { width: .8rem; height: .8rem; border-radius: 50%; display: inline-block; }
+  .mt-pick select { font: inherit; font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-sm); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); max-width: 15rem; }
+
+  .mt-tip { position: absolute; z-index: 3; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); min-width: 11rem; max-width: 16rem; }
+  .mt-tip .mt-t1 { font-weight: var(--cds-font-weight-medium); color: var(--color-fg); }
+  .mt-tip .mt-t2 { color: var(--cds-text-secondary); margin-bottom: 4px; }
+  .mt-tip .mt-row { display: flex; justify-content: space-between; align-items: center; gap: var(--cds-gap-md); font-variant-numeric: tabular-nums; }
+  .mt-tip .mt-row i { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: 4px; }
+  .mt-tip .mt-warn { color: var(--color-warn); margin-top: 4px; }
+  .mt-tip.mt-fisso { pointer-events: auto; padding-right: 1.8rem; }
+  .mt-tip a.mt-cam { margin-top: 6px; }
+  .mt-tip .mt-chiudi { position: absolute; top: 2px; right: 4px; font: inherit; font-size: 1rem; line-height: 1; width: 1.4rem; height: 1.4rem; border: none; background: none; color: var(--color-fg-muted); cursor: pointer; border-radius: var(--cds-radius); }
+  .mt-tip .mt-chiudi:hover { background: rgba(127,140,160,.15); color: var(--color-fg); }
+
+  [data-dash-source-state=refreshing] { opacity: .5; transition: opacity var(--cds-dur-slow); }
+  [data-dash-source-state=empty] { color: transparent; }
+  .mt-failed { display: flex; align-items: center; justify-content: center; gap: var(--cds-gap-sm); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); min-height: 6rem; }
+  .mt-failed::before { content: ""; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--color-bad); }
+  .mt-mapbox .mt-failed, .mt-chart .mt-failed { position: absolute; inset: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .mt-card, .mt-tile { animation: mt-in var(--cds-dur-slow) var(--cds-ease-out) both; }
+    @keyframes mt-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  }
+
+  /* ===== Stile meteo: blu notte, dati densi, angoli netti ===== */
+  .mt { --mt-navy: #0b2c4f; --mt-blu: #1f6fd1; gap: var(--cds-gap-md); }
+  .mt-hero { border-radius: 4px; background: var(--mt-navy); padding: var(--cds-pad-lg) var(--cds-pad-xl); }
+  .mt-hero .mt-mont, .mt-hero .mt-flakes { display: none; }
+  .mt-eyebrow { background: none; border: none; padding: 0; backdrop-filter: none; color: rgba(255,255,255,.72); letter-spacing: .04em; }
+  .mt-hero h1 { font-family: var(--font-anthropic-sans); font-weight: 700; font-size: 1.6rem; margin: 6px 0 2px; }
+  .mt-hero .mt-sub { font-size: var(--cds-font-size-caption); color: rgba(255,255,255,.68); }
+  .mt-now { margin-top: var(--cds-gap-md); align-items: center; }
+  .mt-now .mt-ico { width: 3.2rem; height: 3.2rem; filter: none; }
+  .mt-big { font-family: var(--font-anthropic-sans); font-weight: 300; font-size: clamp(2.6rem, 7vw, 3.8rem); letter-spacing: -.01em; }
+  .mt-big small { font-size: .4em; }
+  .mt-now-txt { padding-bottom: 0; }
+  .mt-now-txt span { letter-spacing: .03em; }
+
+  .mt-tiles { margin-top: 0; padding: 0; gap: 0; border: 1px solid var(--color-border-line); border-radius: 4px; overflow: hidden; background: var(--color-panel); grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); }
+  .mt-tile { border: none; border-right: 1px solid var(--color-border-line); border-top: 3px solid transparent; border-radius: 0; box-shadow: none; padding: var(--cds-pad-sm) var(--cds-pad-md); align-items: center; text-align: center; animation: none; }
+  .mt-tile:first-child { border-top-color: var(--mt-blu); background: color-mix(in srgb, var(--color-panel) 94%, #1f6fd1); }
+  .mt-tile-h { flex-direction: column; gap: 4px; justify-content: center; text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--color-fg); }
+  .mt-tile-h svg { width: 1.9rem; height: 1.9rem; padding: 0; border-radius: 0; background: none !important; }
+  .mt-tile .mt-val { font-family: var(--font-anthropic-sans); font-weight: 700; font-size: 1.5rem; }
+  .mt-tile .mt-where { max-width: 100%; }
+
+  .mt-tabs { background: var(--mt-navy); border: none; border-radius: 4px; padding: 4px 4px 0; gap: 2px; }
+  .mt-tab { color: rgba(255,255,255,.75); border: none; border-radius: 3px 3px 0 0; margin: 0; padding: 8px 16px; }
+  .mt-tab:hover { color: #fff; background: rgba(255,255,255,.08); }
+  .mt-tab.on { background: var(--color-panel); color: var(--color-fg); }
+  .mt-tab.on svg { color: var(--mt-blu); }
+
+  .mt-chip { border-radius: 3px; padding: 3px 10px; font-size: var(--cds-font-size-caption); }
+  .mt-chip:hover { border-color: var(--mt-blu); }
+  .mt-chip.on { background: var(--mt-blu); border-color: var(--mt-blu); color: #fff; }
+  .mt-search input { border-radius: 3px; }
+
+  .mt-panel { border-radius: 4px; padding: var(--cds-pad-md) var(--cds-pad-lg); }
+  .mt-sec h2 { font-size: 1.05rem; font-weight: 700; display: inline-block; padding-bottom: 5px; border-bottom: 2px solid var(--mt-blu); }
+
+  .mt-card { border-radius: 4px; background: var(--color-panel); border-top: 3px solid var(--mt-blu); animation: none; }
+  .mt-card.top { background: var(--mt-navy); border-color: var(--mt-navy); }
+  .mt-card .mt-c-big { font-family: var(--font-anthropic-sans); font-weight: 700; font-size: 2.2rem; }
+  .mt-gauge { border-radius: 2px; }
+  .mt-gauge i { border-radius: 0; box-shadow: none; background: linear-gradient(0deg, #1f5fbf, #8fc3ff); }
+  .mt-card.top .mt-gauge i { background: linear-gradient(0deg, #8fc3ff, #ffffff); }
+
+  .mt-table th { background: color-mix(in srgb, var(--color-panel) 92%, #1f6fd1); color: var(--color-fg); }
+  .mt-table td { padding: 5px 8px; }
+  .mt-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--color-panel) 96.5%, #1f6fd1); }
+  .mt-table tbody tr:hover td { background: color-mix(in srgb, var(--color-panel) 88%, #1f6fd1); }
+  .mt-reg { border-radius: 2px; }
+  .mt-pill { border-radius: 2px; }
+  .mt-s1 { background: #d6e9fb; color: #0d4a8a; }
+  .mt-s2 { background: #7fb6ef; color: #082f5c; }
+  .mt-s3 { background: #1f5fbf; color: #fff; box-shadow: none; }
+  .mt-w3 { box-shadow: none; }
+  .mt-barc span.mt-track { border-radius: 1px; }
+  .mt-barc span.mt-fill { border-radius: 1px; background: linear-gradient(90deg, #8fc3ff, #1f5fbf); }
+  .mt-legend i { border-radius: 2px; }
+  .mt-mlegend i { border-radius: 50%; }
+
+  /* Temperature come sui siti meteo: sfondo colorato per fascia */
+  .mt-table tbody tr td.mt-tc1, .mt-stats b.mt-tc1, .mt-legend i.mt-tc1 { background: #3d5fc4; color: #fff; }
+  .mt-table tbody tr td.mt-tc2, .mt-stats b.mt-tc2, .mt-legend i.mt-tc2 { background: #6f9be6; color: #fff; }
+  .mt-table tbody tr td.mt-tc3, .mt-stats b.mt-tc3, .mt-legend i.mt-tc3 { background: #b9d5f6; color: #0b2c4f; }
+  .mt-table tbody tr td.mt-tc4, .mt-stats b.mt-tc4, .mt-legend i.mt-tc4 { background: #f6edb0; color: #4a3b00; }
+  .mt-table tbody tr td.mt-tc5, .mt-stats b.mt-tc5, .mt-legend i.mt-tc5 { background: #fbc77a; color: #5a2e00; }
+  .mt-stats b[class^="mt-tc"] { padding: 0 4px; border-radius: 2px; justify-self: start; }
+
+  .mt-mapbox { border-radius: 3px; background: #e3ebf2; }
+  .mt-zoom button { border-radius: 3px; }
+  .mt-tip { border-radius: 3px; }
+  .mt-pick select { border-radius: 3px; }
+</style>
+
+<div class="mt">
+  <header class="mt-hero" id="intestazione">
+    <svg class="mt-flakes" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g fill="#fff"><circle cx="30" cy="30" r="1.6"/><circle cx="90" cy="70" r="1.2"/><circle cx="150" cy="20" r="1.8"/><circle cx="210" cy="60" r="1.1"/><circle cx="260" cy="25" r="1.5"/><circle cx="320" cy="55" r="1.9"/><circle cx="370" cy="18" r="1.2"/><circle cx="55" cy="110" r="1.1"/><circle cx="120" cy="125" r="1.5"/><circle cx="240" cy="105" r="1.3"/><circle cx="300" cy="120" r="1.1"/><circle cx="385" cy="95" r="1.6"/></g>
+    </svg>
+    <svg class="mt-mont" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 200 L0 130 L120 70 L190 110 L300 30 L380 95 L470 55 L560 120 L660 40 L760 100 L840 60 L930 115 L1030 45 L1120 95 L1200 70 L1200 200 Z" fill="rgba(255,255,255,.22)"/>
+      <path d="M300 30 L330 52 L312 50 L300 62 L285 48 L270 52 Z M660 40 L690 62 L672 60 L660 72 L645 58 L630 62 Z M1030 45 L1058 66 L1042 64 L1030 76 L1016 63 L1002 66 Z" fill="rgba(255,255,255,.55)"/>
+      <path d="M0 200 L0 165 L140 120 L260 160 L380 115 L520 165 L640 125 L780 170 L900 130 L1040 168 L1200 125 L1200 200 Z" fill="var(--color-bg)"/>
+    </svg>
+    <span class="mt-eyebrow"><i></i>Letture del <b data-draw="data" data-source="primo_valido" data-field="data" data-row="0">—</b></span>
+    <h1>Neve sulle Alpi: Piemonte, Lombardia e Valle d'Aosta</h1>
+    <p class="mt-sub">Stazioni automatiche ARPA Piemonte, ARPA Lombardia e della rete della Valle d'Aosta (Centro Funzionale / ARPA VdA) con nivometro sopra i 1500 m. Mappa, tabella e grafici in un'unica pagina.</p>
+    <div class="mt-now">
+      <svg class="mt-ico" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30a12 12 0 0 1 23.3-4A9 9 0 1 1 46 44H22a8 8 0 0 1-2-14z" fill="#fff"/><g stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M24 50v8M20 54h8M21.2 51.2l5.6 5.6M26.8 51.2l-5.6 5.6"/><path d="M40 50v8M36 54h8M37.2 51.2l5.6 5.6M42.8 51.2l-5.6 5.6"/></g></svg>
+      <div class="mt-big"><span data-draw="primo72" data-source="primo_valido" data-field="h72" data-row="0">—</span><small>cm</small></div>
+      <div class="mt-now-txt">
+        <span>Più neve nelle ultime 72 ore, tra le letture validate</span>
+        <b class="mt-place" data-draw="primo" data-source="primo_valido" data-field="localita" data-row="0">—</b>
+      </div>
+    </div>
+  </header>
+
+  <section class="mt-tiles" id="evidenza" aria-label="In evidenza">
+    <div class="mt-tile">
+      <div class="mt-tile-h"><svg class="mt-ic-snow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M4.9 7l14.2 10M19.1 7 4.9 17M9 3.5 12 6l3-2.5M9 20.5 12 18l3 2.5"/></svg>Neve ultime 24h</div>
+      <div class="mt-val"><span data-draw="rec" data-k="neve24|valore" data-source="record" data-where="tipo=neve24" data-field="valore">—</span><small>cm</small></div>
+      <div class="mt-where" data-draw="rec" data-k="neve24|localita" data-source="record" data-where="tipo=neve24" data-field="localita">—</div>
+    </div>
+    <div class="mt-tile">
+      <div class="mt-tile-h"><svg class="mt-ic-depth" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 20h18M6 20V10M12 20V4M18 20v-7"/></svg>Neve al suolo max</div>
+      <div class="mt-val"><span data-draw="rec" data-k="hs|valore" data-source="record" data-where="tipo=hs" data-field="valore">—</span><small>cm</small></div>
+      <div class="mt-where" data-draw="rec" data-k="hs|localita" data-source="record" data-where="tipo=hs" data-field="localita">—</div>
+    </div>
+    <div class="mt-tile">
+      <div class="mt-tile-h"><svg class="mt-ic-wind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg>Raffica più forte</div>
+      <div class="mt-val"><span data-draw="rec" data-k="raffica|valore" data-source="record" data-where="tipo=raffica" data-field="valore">—</span><small>km/h</small></div>
+      <div class="mt-where" data-draw="rec" data-k="raffica|localita" data-source="record" data-where="tipo=raffica" data-field="localita">—</div>
+    </div>
+    <div class="mt-tile">
+      <div class="mt-tile-h"><svg class="mt-ic-cold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13.5V4a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0zM12 9v6"/></svg>Minima più bassa oggi</div>
+      <div class="mt-val"><span data-draw="rec" data-k="tmin|valore" data-source="record" data-where="tipo=tmin" data-field="valore">—</span><small>°C</small></div>
+      <div class="mt-where" data-draw="rec" data-k="tmin|localita" data-source="record" data-where="tipo=tmin" data-field="localita">—</div>
+    </div>
+    <div class="mt-tile">
+      <div class="mt-tile-h"><svg class="mt-ic-st" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-6-5.3-6-11a6 6 0 1 1 12 0c0 5.7-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg>Stazioni con neve letta</div>
+      <div class="mt-val"><span data-draw="st" data-k="attive" data-source="stazioni" data-row="0" data-field="attive">—</span><small>su <span data-draw="st" data-k="totale" data-source="stazioni" data-row="0" data-field="totale">—</span></small></div>
+      <div class="mt-where">Nelle tre regioni</div>
+    </div>
+  </section>
+
+  <nav class="mt-tabs" role="tablist" aria-label="Viste">
+    <button type="button" class="mt-tab on" role="tab" data-tab="mappa" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Mappa</button>
+    <button type="button" class="mt-tab" role="tab" data-tab="tabella" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h18M3 12h18M3 19h18M9 5v14"/></svg>Tabella</button>
+    <button type="button" class="mt-tab" role="tab" data-tab="grafici" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M4 16l5-6 4 3 7-8"/></svg>Grafici</button>
+  </nav>
+
+  <div class="mt-bar">
+    <div class="mt-chips" role="group" aria-label="Regione">
+      <span class="mt-lbl">Regione</span>
+      <button type="button" class="mt-chip on" data-reg="" aria-pressed="true">Tutte</button>
+      <button type="button" class="mt-chip" data-reg="Piemonte" aria-pressed="false">Piemonte</button>
+      <button type="button" class="mt-chip" data-reg="Lombardia" aria-pressed="false">Lombardia</button>
+      <button type="button" class="mt-chip" data-reg="Valle d'Aosta" aria-pressed="false">Valle d'Aosta</button>
+    </div>
+    <div class="mt-chips" role="group" aria-label="Quota della stazione">
+      <span class="mt-lbl">Quota</span>
+      <button type="button" class="mt-chip on" data-q="" aria-pressed="true">Tutte</button>
+      <button type="button" class="mt-chip" data-q="0-1499" aria-pressed="false">0–1499 m</button>
+      <button type="button" class="mt-chip" data-q="1500-1999" aria-pressed="false">1500–1999 m</button>
+      <button type="button" class="mt-chip" data-q="2000-2499" aria-pressed="false">2000–2499 m</button>
+      <button type="button" class="mt-chip" data-q="2500-2999" aria-pressed="false">2500–2999 m</button>
+      <button type="button" class="mt-chip" data-q="3000-99999" aria-pressed="false">oltre 3000 m</button>
+    </div>
+    <label class="mt-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="mt-cerca" type="search" placeholder="Cerca una località" aria-label="Cerca una località"></label>
+  </div>
+
+  <section class="mt-page" id="mappa" role="tabpanel">
+    <div class="mt-sec mt-panel" id="mappa-stazioni">
+      <h2>Neve caduta nelle ultime 72 ore, stazione per stazione</h2>
+      <p class="mt-note">Il numero in ogni cerchio è la neve delle ultime 72 ore in cm, arrotondata; i cali della neve al suolo sono mostrati come 0. Passa sopra un cerchio per i dettagli, toccalo per fissare il riquadro e aprire la webcam, dove c'è; trascina e usa la rotella o i pulsanti + e − per ingrandire le zone con molte stazioni. I filtri per regione e quota e la ricerca valgono anche qui.</p>
+      <div class="mt-legend mt-mlegend">
+        <span><i style="background:#eef2f6"></i>0</span>
+        <span><i style="background:#cfe6fb"></i>1–4</span>
+        <span><i style="background:#8cc6f5"></i>5–14</span>
+        <span><i style="background:#3d93e6"></i>15–29</span>
+        <span><i style="background:#1b56c4"></i>30–49</span>
+        <span><i style="background:#3b1d8f"></i>50 e oltre</span>
+        <span><i class="mt-dub"></i>valore sospetto</span>
+        <span><i class="mt-none"></i>stazione senza misura</span>
+      </div>
+      <label class="mt-opt"><input type="checkbox" class="mt-vuote"> Mostra anche le stazioni senza misura della neve</label>
+      <div class="mt-mapbox" data-draw="mappa" data-source="mappa_stazioni basemap"></div>
+      <p class="mt-foot">Posizione delle stazioni dalle anagrafiche ARPA Piemonte, ARPA Lombardia (dati.lombardia.it) e Centro Funzionale VdA. Confini e laghi: Natural Earth e openpolis.</p>
+    </div>
+  </section>
+
+  <section class="mt-page" id="tabella" role="tabpanel" hidden>
+    <div class="mt-sec" id="top">
+      <h2>Dove ha nevicato di più</h2>
+      <p class="mt-note">Le sei località con più neve nelle ultime 72 ore, tra le letture validate. La barra a destra è la neve al suolo rispetto alla stazione più innevata dell'elenco.</p>
+      <div class="mt-cards" data-draw="schede" data-source="classifica"></div>
+    </div>
+
+    <div class="mt-sec mt-panel" id="localita">
+      <h2>Tutte le località, per neve ultime 72h</h2>
+      <p class="mt-note">Clicca sul nome di una località del Piemonte per aprire il grafico del nivometro sul sito ARPA Piemonte. Le stazioni della Lombardia e della Valle d'Aosta non hanno il link. Dove c'è, il pulsante webcam apre la webcam della località.</p>
+      <div class="mt-legend">
+        <span><i class="mt-s1"></i>neve 24h fino a 10 cm</span>
+        <span><i class="mt-s2"></i>10 cm e oltre</span>
+        <span><i class="mt-s3"></i>oltre <b data-draw="soglia-neve">—</b> cm</span>
+        <span><i class="mt-w3"></i>raffica oltre <b data-draw="soglia">—</b> km/h</span>
+        <span style="font-style: italic; color: var(--color-warn)">corsivo arancione: lettura da validare (WTB o ASA)</span>
+        <span>? valore sospetto, passa il mouse sopra per il motivo</span>
+        <span>temperature: <i class="mt-tc1"></i>≤ −10 <i class="mt-tc2"></i>−10/−5 <i class="mt-tc3"></i>−5/0 <i class="mt-tc4"></i>0/5 <i class="mt-tc5"></i>&gt; 5 °C</span>
+      </div>
+      <div class="mt-wrap">
+        <table class="mt-table" data-source="classifica" data-row-key="localita">
+          <thead>
+            <tr>
+              <th data-field="localita">Località</th>
+              <th data-field="regione">Regione</th>
+              <th data-field="quota">Quota stazione (m)</th>
+              <th data-field="hs">Neve al suolo (cm)</th>
+              <th data-field="h24">Neve ultime 24h (cm)</th>
+              <th data-field="h72" class="mt-key">Neve ultime 72h (cm)</th>
+              <th data-field="raffica_kmh">Raffica vento (km/h)</th>
+              <th data-field="raffica72_kmh">Raffica vento max ultime 72h (km/h)</th>
+              <th data-field="tmin">Temperatura minima oggi (°C)</th>
+              <th data-field="tmin72">Temperatura minima ultime 72h (°C)</th>
+            </tr>
+          </thead>
+          <tbody data-draw="righe"></tbody>
+        </table>
+      </div>
+      <div data-draw="errore"></div>
+    </div>
+  </section>
+
+  <section class="mt-page" id="grafici" role="tabpanel" hidden>
+    <div class="mt-grid">
+      <div class="mt-sec mt-panel" id="grafico-72h">
+        <h2>Le 15 località con più neve nelle ultime 72 ore</h2>
+        <p class="mt-note">Solo letture non sospette, colorate per regione. Segue i filtri per regione e quota.</p>
+        <div class="mt-chart" data-draw="barre" data-source="classifica"></div>
+      </div>
+      <div class="mt-sec mt-panel" id="grafico-andamento">
+        <h2>Neve al suolo giorno per giorno</h2>
+        <p class="mt-note">La lettura delle 08:00 di ogni giorno dal 30 ottobre. All'apertura mostra le tre stazioni con più neve al suolo; scegline altre dai menu.</p>
+        <div class="mt-pick">
+          <label><i data-draw="col" data-k="0"></i><select class="mt-sel" data-k="0" data-draw="sel" data-source="classifica" aria-label="Prima stazione"></select></label>
+          <label><i data-draw="col" data-k="1"></i><select class="mt-sel" data-k="1" data-draw="sel" data-source="classifica" aria-label="Seconda stazione"></select></label>
+          <label><i data-draw="col" data-k="2"></i><select class="mt-sel" data-k="2" data-draw="sel" data-source="classifica" aria-label="Terza stazione"></select></label>
+        </div>
+        <div class="mt-chart" data-draw="linee" data-source="storia"></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="mt-foot">Neve al suolo misurata dalla stazione. Neve ultime 24h e 72h sono stime: la variazione della neve al suolo rispetto alle 08:00 di 1 e 3 giorni prima, che con l'assestamento del manto tende a sottostimare la neve caduta. Raffica vento e temperatura minima oggi: il valore del giorno della lettura, con i dati fino all'ultima ora letta. Ultime 72h: quel giorno più i due precedenti, come per la neve. Le raffiche ARPA sono in m/s: qui sono convertite in km/h (× 3,6) e arrotondate, e compaiono come na dove la stazione non ha l'anemometro. Per la Valle d'Aosta la colonna raffica riporta il vento massimo orario, l'unico dato di vento del foglio, che di solito è più basso della raffica. Valore sospetto: lettura non validata o neve al suolo che scende di almeno 10 cm nella giornata. na = misura non disponibile.</p>
+</div>
+
+<script>
+  const righeRiepilogo = ({ answer }) => {
+      const a = typeof answer === 'string' ? JSON.parse(answer) : answer;
+      if (!a || !Array.isArray(a.values) || a.values.length === 0) {
+        throw new Error('Il tab Riepilogo non ha restituito righe: ' + Object.keys(a || {}).join(', '));
+      }
+      const num = (x) => (x === '' || x === null || x === undefined) ? null : Number(String(x).replace(',', '.'));
+      const columns = ['localita', 'regione', 'quota', 'codice', 'data', 'hs', 'h24', 'h72', 'raffica', 'raffica72', 'tmin', 'tmin72', 'stato', 'ultimo'];
+      const rows = a.values.slice(1).filter((r) => r[0]).map((r) => ({
+        localita: r[0], regione: r[1] ?? '', quota: num(r[2]), codice: String(r[3] ?? ''), data: r[4] ?? '',
+        hs: num(r[5]), h24: num(r[6]), h72: num(r[7]), raffica: num(r[9]), raffica72: num(r[10]), tmin: num(r[11]), tmin72: num(r[12]), stato: r[13] ?? '', ultimo: num(r[14]),
+      }));
+      return { columns, rows };
+  };
+
+  dash.loader('riepilogo', {
+    description: 'Il tab Riepilogo del foglio Piemonte come righe: la prima riga dà i nomi delle colonne, i numeri da testo a numero.',
+    fn: righeRiepilogo,
+  });
+
+  dash.loader('riepilogo_lombardia', {
+    description: 'Il tab Riepilogo del foglio Lombardia come righe: la prima riga dà i nomi delle colonne, i numeri da testo a numero.',
+    fn: righeRiepilogo,
+  });
+
+  dash.loader('riepilogo_vda', {
+    description: 'Il tab Riepilogo del foglio Valle d\'Aosta come righe: la prima riga dà i nomi delle colonne, i numeri da testo a numero.',
+    fn: righeRiepilogo,
+  });
+
+  const righeLetture = (regione) => ({ answer }) => {
+      const a = typeof answer === 'string' ? JSON.parse(answer) : answer;
+      if (!a || !Array.isArray(a.values) || a.values.length === 0) throw new Error('Il tab Letture non ha restituito righe');
+      const num = (x) => (x === '' || x === null || x === undefined) ? null : Number(String(x).replace(',', '.'));
+      const rows = a.values.slice(1).filter((r) => r[0] && r[1]).map((r) => ({ regione, data: String(r[0]), codice: String(r[1]), hs: num(r[2]) }));
+      return { columns: ['regione', 'data', 'codice', 'hs'], rows };
+  };
+  dash.loader('letture_piemonte', { description: 'Il tab Letture del foglio Piemonte (data, codice, neve al suolo alle 08:00) come righe.', fn: righeLetture('Piemonte') });
+  dash.loader('letture_lombardia', { description: 'Il tab Letture del foglio Lombardia (data, codice, neve al suolo alle 08:00) come righe.', fn: righeLetture('Lombardia') });
+  dash.loader('letture_vda', { description: 'Il tab Letture del foglio Valle d\'Aosta (data, codice, neve al suolo alle 08:00) come righe.', fn: righeLetture('Valle d\'Aosta') });
+
+  dash.calc('classifica', {
+    inputs: ['riepilogo', 'riepilogo_lombardia', 'riepilogo_vda', 'webcam'],
+    title: 'Località per neve ultime 72h',
+    description: 'Le località di Piemonte, Lombardia e Valle d\'Aosta insieme, ordinate dalla neve ultime 72h più alta alla più bassa (senza valore in fondo), con le raffiche convertite da m/s a km/h (× 3,6, arrotondate all\'intero) e i valori sospetti: lettura non validata (stato diverso da OK, MMM e assente), neve che scende di almeno 10 cm tra le 08:00 e l\'ultima lettura, calo di almeno 5 cm in 24h, raffica sotto 2 m/s con almeno 5 cm di neve in 24h. Aggiunge il link alla webcam della località, se inserito (per regione e codice).',
+    fn: (riepilogo, riepilogo_lombardia, riepilogo_vda, webcam) => { const cam = new Map((Array.isArray(webcam) ? webcam : []).map((w) => [w.regione + '|' + String(w.codice), w.url])); return [...riepilogo, ...riepilogo_lombardia, ...riepilogo_vda]
+      .map((r) => ({
+        ...r,
+        webcam: cam.get(r.regione + '|' + r.codice) || '',
+        raffica_kmh: r.raffica === null ? null : Math.round(r.raffica * 3.6),
+        raffica72_kmh: r.raffica72 === null ? null : Math.round(r.raffica72 * 3.6),
+        da_validare: r.stato !== '' && r.stato !== 'OK' && r.stato !== 'MMM' && r.stato !== 'assente',
+      }))
+      .map((r) => {
+        const neve = [];
+        if (r.da_validare) neve.push('lettura ARPA non ancora validata (stato ' + r.stato + ')');
+        if (r.hs !== null && r.ultimo !== null && r.hs - Math.max(0, r.ultimo) >= 10) neve.push('la neve al suolo scende da ' + r.hs + ' a ' + r.ultimo + ' cm entro la giornata: probabile errore del sensore');
+        const h24 = [...neve];
+        if (r.h24 !== null && r.h24 <= -5) h24.push('calo forte in 24 ore: assestamento o errore del sensore');
+        const vento = r.raffica !== null && r.raffica < 2 && r.h24 !== null && r.h24 >= 5 ? 'raffica quasi nulla durante una nevicata: anemometro forse bloccato da neve o ghiaccio' : '';
+        return { ...r, dubbio_neve: neve.join('; '), dubbio_h24: h24.join('; '), dubbio_vento: vento };
+      })
+      .sort((a, b) => (b.h72 ?? -Infinity) - (a.h72 ?? -Infinity)); },
+  });
+
+  dash.calc('primo_valido', {
+    inputs: ['classifica'],
+    title: 'Prima località con lettura validata',
+    description: 'La località con più neve ultime 72h tra quelle con un valore e una lettura della neve non sospetta.',
+    fn: (classifica) => classifica.filter((r) => r.h72 !== null && !r.dubbio_neve).slice(0, 1),
+  });
+
+  dash.calc('record', {
+    inputs: ['classifica'],
+    title: 'Valori più alti e più bassi del giorno',
+    description: 'Per tutte le località: la neve ultime 24h e la neve al suolo più alte tra le letture non sospette, la raffica più forte del giorno (km/h) e la temperatura minima più bassa del giorno.',
+    fn: (classifica) => {
+      const best = (tipo, rows, campo, dir) => {
+        const r = rows.filter((x) => x[campo] !== null).sort((a, b) => dir * (b[campo] - a[campo]))[0];
+        return r ? [{ tipo, localita: r.localita, valore: r[campo] }] : [];
+      };
+      const valide = classifica.filter((r) => !r.dubbio_neve);
+      return [
+        ...best('neve24', valide.filter((r) => !r.dubbio_h24), 'h24', 1),
+        ...best('hs', valide, 'hs', 1),
+        ...best('raffica', classifica, 'raffica_kmh', 1),
+        ...best('tmin', classifica, 'tmin', -1),
+      ];
+    },
+  });
+
+  dash.calc('stazioni', {
+    inputs: ['classifica'],
+    title: 'Stazioni con neve letta',
+    description: 'Quante località hanno un valore di neve al suolo, su tutte quelle dei tre fogli.',
+    fn: (classifica) => [{ attive: classifica.filter((r) => r.hs !== null).length, totale: classifica.length }],
+  });
+
+  dash.calc('mappa_stazioni', {
+    inputs: ['classifica', 'coordinate'],
+    title: 'Stazioni con posizione e neve 72h',
+    description: 'Le località della classifica unite alla loro posizione (per regione e codice), con la neve ultime 72h arrotondata e i cali portati a 0 per la mappa.',
+    fn: (classifica, coordinate) => {
+      const pos = new Map(coordinate.map((c) => [c.regione + '|' + String(c.codice), c]));
+      return classifica.map((r) => {
+        const c = pos.get(r.regione + '|' + r.codice);
+        return {
+          chiave: r.regione + '|' + r.codice, localita: r.localita, regione: r.regione, quota: r.quota, data: r.data,
+          lat: c ? Number(c.lat) : null, lon: c ? Number(c.lon) : null, hs: r.hs, h24: r.h24, h72: r.h72,
+          h72_mappa: r.h72 === null ? null : Math.max(0, Math.round(r.h72)), sospetto: r.dubbio_neve, webcam: r.webcam || '',
+        };
+      });
+    },
+  });
+
+  dash.calc('storia', {
+    inputs: ['letture_piemonte', 'letture_lombardia', 'letture_vda', 'classifica'],
+    title: 'Neve al suolo giorno per giorno',
+    description: 'La neve al suolo alle 08:00 di ogni giorno per le stazioni della classifica, con il nome della località.',
+    fn: (letture_piemonte, letture_lombardia, letture_vda, classifica) => {
+      const nomi = new Map(classifica.map((r) => [r.regione + '|' + r.codice, r.localita]));
+      return [...letture_piemonte, ...letture_lombardia, ...letture_vda]
+        .filter((r) => nomi.has(r.regione + '|' + r.codice))
+        .map((r) => ({ chiave: r.regione + '|' + r.codice, localita: nomi.get(r.regione + '|' + r.codice), regione: r.regione, data: r.data, hs: r.hs }));
+    },
+  });
+</script>
+
+<script>
+  const NA = 'na';
+  const SOGLIA_VENTO_KMH = 30;
+  const SOGLIA_NEVE_24H_CM = 30;
+  const NEVE_MEDIA_CM = 10;
+  const URL_GRAFICO = (codice) => 'https://rischinaturali.arpa.piemonte.it/rischi_naturali/snippets_arpa_graphs/dettaglio_stazione/?id=' + encodeURIComponent(codice) + '&param=nivo';
+  window.mtRegione = '';
+  window.mtVuote = false;
+  const ridisegna = () => ['righe', 'schede', 'mappa', 'barre'].forEach((n) => dash.draw(n));
+  dash.draw('soglia-neve', (el) => { el.textContent = String(SOGLIA_NEVE_24H_CM); });
+  dash.draw('soglia', (el) => { el.textContent = String(SOGLIA_VENTO_KMH); });
+  const fmtCm = (v) => (v === null || v === undefined || Number.isNaN(v)) ? NA : String(v);
+  const segno = (v) => (v === null || v === undefined) ? NA : (v > 0 ? '+' + v : String(v));
+  const ready = () => dash.data('primo_valido').status === 'ok' && dash.data('primo_valido').data.length > 0;
+  const cerca = () => { const el = document.querySelector('.mt-cerca'); return el ? el.value.trim().toLowerCase() : ''; };
+  const filtra = (rows) => {
+    const q = cerca();
+    const fq = window.mtQuota;
+    return rows.filter((r) => (!window.mtRegione || r.regione === window.mtRegione) && (!q || String(r.localita).toLowerCase().includes(q))
+      && (!fq || (r.quota !== null && r.quota !== undefined && r.quota >= fq[0] && r.quota <= fq[1])));
+  };
+  window.mtQuota = null;
+  document.querySelectorAll('.mt-chip[data-q]').forEach((b) => b.addEventListener('click', () => {
+    const v = b.dataset.q || '';
+    window.mtQuota = v ? v.split('-').map(Number) : null;
+    document.querySelectorAll('.mt-chip[data-q]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    ridisegna();
+  }));
+  window.mtFiltra = filtra;
+  window.mtLinkCam = (r) => linkCam(r);
+  document.querySelectorAll('.mt-cerca').forEach((el) => el.addEventListener('input', ridisegna));
+  document.querySelectorAll('.mt-vuote').forEach((c) => c.addEventListener('change', () => { window.mtVuote = c.checked; dash.draw('mappa'); }));
+  document.querySelectorAll('.mt-chip[data-reg]').forEach((b) => b.addEventListener('click', () => {
+    window.mtRegione = b.dataset.reg || '';
+    document.querySelectorAll('.mt-chip[data-reg]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    ridisegna();
+  }));
+
+  const apri = (id, link) => {
+    document.querySelectorAll('.mt-page').forEach((s) => { s.hidden = s.id !== id; });
+    document.querySelectorAll('.mt-tab').forEach((t) => { const on = t.dataset.tab === id; t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    if (link) dash.setLink(id);
+    ['mappa', 'barre', 'linee', 'righe', 'schede'].forEach((n) => dash.draw(n));
+  };
+  document.querySelectorAll('.mt-tab').forEach((t) => t.addEventListener('click', () => apri(t.dataset.tab, true)));
+  const iniziale = location.hash.slice(1);
+  if (['mappa', 'tabella', 'grafici'].includes(iniziale)) apri(iniziale, false);
+
+  dash.draw('primo', (el) => { el.textContent = ready() ? dash.data('primo_valido').data[0].localita : '—'; });
+  dash.draw('primo72', (el) => { el.textContent = ready() ? fmtCm(dash.data('primo_valido').data[0].h72) : '—'; });
+  dash.draw('data', (el) => { el.textContent = ready() ? String(dash.data('primo_valido').data[0].data) : '—'; });
+
+  dash.draw('rec', (el) => {
+    const g = dash.data('record');
+    const [tipo, campo] = String(el.dataset.k || '').split('|');
+    const r = g.status === 'ok' ? g.data.find((x) => x.tipo === tipo) : null;
+    el.textContent = r ? String(r[campo]) : '—';
+  });
+  dash.draw('st', (el) => {
+    const g = dash.data('stazioni');
+    el.textContent = g.status === 'ok' && g.data.length ? String(g.data[0][el.dataset.k]) : '—';
+  });
+
+  const linkCam = (r) => {
+    const u = String(r.webcam || '');
+    if (!/^https:\/\//i.test(u)) return null;   // solo link sicuri: niente http:// né javascript:
+    const a = document.createElement('a'); a.className = 'mt-cam'; a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.title = 'Webcam di ' + r.localita; a.setAttribute('aria-label', 'Webcam di ' + r.localita);
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS(ns, 'path'); p.setAttribute('d', 'M4 7h3l2-2h6l2 2h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z');
+    const c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', '12'); c.setAttribute('cy', '13'); c.setAttribute('r', '3.5');
+    svg.append(p, c); a.append(svg, document.createTextNode('webcam'));
+    return a;
+  };
+
+  const classeT = (v) => v === null || v === undefined ? '' : v <= -10 ? 'mt-tc1' : v <= -5 ? 'mt-tc2' : v < 0 ? 'mt-tc3' : v < 5 ? 'mt-tc4' : 'mt-tc5';
+
+  dash.draw('schede', (box) => {
+    const g = dash.data('classifica');
+    if (g.status !== 'ok') { box.replaceChildren(); return; }
+    const rows = filtra(g.data).filter((r) => r.h72 !== null && !r.dubbio_neve).slice(0, 6);
+    const maxHs = Math.max(1, ...g.data.map((r) => (r.hs > 0 && !r.dubbio_neve ? r.hs : 0)));
+    const top = g.data.find((r) => r.h72 !== null && !r.dubbio_neve);
+    box.replaceChildren(...rows.map((r) => {
+      const c = document.createElement('article'); c.className = 'mt-card' + (r === top ? ' top' : '');
+      const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+      const head = el('div'); head.append(el('div', 'mt-c-name', r.localita), el('div', 'mt-c-meta', r.regione + ' · ' + fmtCm(r.quota) + ' m'));
+      const camC = linkCam(r); if (camC) head.append(camC);
+      const big = el('div'); const n = el('div', 'mt-c-big', segno(r.h72)); n.append(el('small', '', 'cm')); big.append(n, el('div', 'mt-c-lbl', 'neve ultime 72h'));
+      const gauge = el('div', 'mt-gauge'); const fill = el('i'); fill.style.height = ((r.hs > 0 ? r.hs : 0) / maxHs * 100) + '%'; gauge.append(fill);
+      gauge.title = 'Neve al suolo ' + fmtCm(r.hs) + ' cm';
+      const stats = el('div', 'mt-stats');
+      const stat = (lbl, val, cls) => { const d = el('div'); d.append(el('span', '', lbl), el('b', cls || '', val)); return d; };
+      stats.append(
+        stat('Al suolo', fmtCm(r.hs) + (r.hs === null ? '' : ' cm')),
+        stat('24h', segno(r.h24) + (r.h24 === null ? '' : ' cm')),
+        stat('Raffica', fmtCm(r.raffica_kmh) + (r.raffica_kmh === null ? '' : ' km/h')),
+        stat('Minima', fmtCm(r.tmin) + (r.tmin === null ? '' : '°'), r === top ? '' : classeT(r.tmin)),
+      );
+      c.append(head, gauge, big, stats);
+      return c;
+    }));
+  });
+
+  dash.draw('righe', (tbody) => {
+    const g = dash.data('classifica');
+    if (g.status !== 'ok') { tbody.replaceChildren(); return; }
+    const max = Math.max(1, ...g.data.map((r) => (r.h72 > 0 ? r.h72 : 0)));
+    const rows = filtra(g.data);
+    tbody.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; if (text === NA) td.className = 'mt-na'; else if (cls) td.className = cls; return td; };
+      const dubbio = (el, motivo) => { if (motivo && el.textContent !== NA) { el.classList.add('mt-q'); el.title = motivo; } return el; };
+      const flag = (td) => { if (r.da_validare && !td.classList.contains('mt-na')) td.classList.add('mt-flag'); return td; };
+      const pill = (text, cls) => { const td = document.createElement('td'); const s = document.createElement('span'); s.className = 'mt-pill ' + cls; s.textContent = text; td.append(s); return [td, s]; };
+      const neve24 = (v) => {
+        if (v === null || v === undefined || !(v > 0)) return dubbio(flag(cell(fmtCm(v))), r.dubbio_h24);
+        const [td, s] = pill(String(v), v > SOGLIA_NEVE_24H_CM ? 'mt-s3' : v >= NEVE_MEDIA_CM ? 'mt-s2' : 'mt-s1');
+        dubbio(s, r.dubbio_h24);
+        return flag(td);
+      };
+      const nome = () => {
+        const td = document.createElement('td');
+        if (!r.codice || r.regione !== 'Piemonte') { td.textContent = r.localita; }
+        else {
+          const a = document.createElement('a'); a.className = 'mt-link'; a.href = URL_GRAFICO(r.codice);
+          a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = r.localita;
+          td.append(a);
+        }
+        const cam = linkCam(r);
+        if (cam) td.append(' ', cam);
+        return td;
+      };
+      const reg = document.createElement('td'); const rs = document.createElement('span'); rs.className = 'mt-reg'; rs.textContent = r.regione; reg.append(rs);
+      tr.append(nome(), reg, cell(fmtCm(r.quota)), dubbio(flag(cell(fmtCm(r.hs))), r.dubbio_neve), neve24(r.h24));
+      const td = document.createElement('td');
+      const wrap = document.createElement('span'); wrap.className = 'mt-barc';
+      const track = document.createElement('span'); track.className = 'mt-track';
+      const fill = document.createElement('span'); fill.className = 'mt-fill' + (r.dubbio_neve ? ' mt-muted' : '');
+      fill.style.width = ((r.h72 > 0 ? r.h72 : 0) / max * 100) + '%';
+      track.append(fill);
+      const b = document.createElement('b'); b.textContent = fmtCm(r.h72); dubbio(b, r.dubbio_neve);
+      wrap.append(track, b); td.append(wrap); tr.append(flag(td));
+      const vento = (v, motivo) => {
+        if (v === null || v === undefined || !(v > SOGLIA_VENTO_KMH)) return dubbio(cell(fmtCm(v)), motivo);
+        const [td2, s] = pill(String(v), 'mt-w3');
+        dubbio(s, motivo);
+        return td2;
+      };
+      tr.append(vento(r.raffica_kmh, r.dubbio_vento), vento(r.raffica72_kmh, ''), cell(fmtCm(r.tmin), classeT(r.tmin)), cell(fmtCm(r.tmin72), classeT(r.tmin72)));
+      return tr;
+    }));
+  });
+
+  dash.draw('errore', (el) => {
+    const s = dash.data('classifica').status;
+    if (s === 'error') {
+      const p = document.createElement('div'); p.className = 'mt-failed'; p.textContent = 'Failed to load';
+      el.replaceChildren(p);
+    } else {
+      el.replaceChildren();
+    }
+  });
+</script>
+<script src="mappa.js"></script>
+<script src="grafici.js"></script>
+
+</div>
+<script>dash._avvia();</script>
+</body>
+</html>
