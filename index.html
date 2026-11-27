@@ -139,6 +139,11 @@
   .mt-mlegend i { width: 1rem; height: 1rem; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }
   .mt-mlegend i.mt-dub { background: transparent; border: 2px dashed #e0731a; }
   .mt-mlegend i.mt-none { width: .45rem; height: .45rem; background: var(--cds-chart-muted); border: none; }
+  .mt-vlegend { margin-top: calc(var(--cds-gap-sm) * -1); }
+  .mt-vlegend i { border: 1px solid rgba(0,0,0,.25); }
+  .mt-vlegend i.mt-v5 { background: repeating-conic-gradient(#ff0000 0 25%, #000 0 50%) 0 0 / .35rem .35rem; }
+  .mt-vlegend i.mt-v0 { background: #c3c9d1; }
+  .mt-vlegend .mt-vdata { font-style: italic; }
   .mt-opt { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); cursor: pointer; margin-bottom: var(--cds-gap-sm); }
   .mt-mapbox { position: relative; min-height: 26rem; border-radius: var(--cds-radius); overflow: hidden; background: #dfe9f2; touch-action: none; }
   .mt-mapbox svg { display: block; cursor: grab; }
@@ -341,8 +346,20 @@
         <span><i class="mt-none"></i>stazione senza misura</span>
       </div>
       <label class="mt-opt"><input type="checkbox" class="mt-vuote"> Mostra anche le stazioni senza misura della neve</label>
-      <div class="mt-mapbox" data-draw="mappa" data-source="mappa_stazioni basemap"></div>
-      <p class="mt-foot">Posizione delle stazioni dalle anagrafiche ARPA Piemonte, ARPA Lombardia (dati.lombardia.it) e Centro Funzionale VdA. Confini e laghi: Natural Earth e openpolis.</p>
+      <label class="mt-opt"><input type="checkbox" class="mt-valanghe" checked> Mostra il pericolo valanghe (bollettino AINEVA)</label>
+      <!-- Legenda del pericolo valanghe: i colori sono quelli della scala europea usata da AINEVA -->
+      <div class="mt-legend mt-vlegend">
+        <span><i style="background:#ccff66"></i>1 debole</span>
+        <span><i style="background:#ffff00"></i>2 moderato</span>
+        <span><i style="background:#ff9900"></i>3 marcato</span>
+        <span><i style="background:#ff0000"></i>4 forte</span>
+        <span><i class="mt-v5"></i>5 molto forte</span>
+        <span><i class="mt-v0"></i>grado non pubblicato</span>
+        <span class="mt-vdata"></span>
+      </div>
+      <div class="mt-mapbox" data-draw="mappa" data-source="mappa_stazioni basemap valanghe zone_valanghe"></div>
+      <p class="mt-foot">Posizione delle stazioni dalle anagrafiche ARPA Piemonte, ARPA Lombardia (dati.lombardia.it) e Centro Funzionale VdA. Confini e laghi: Natural Earth e openpolis.
+        Pericolo valanghe: bollettino AINEVA (bollettini.aineva.it, licenza CC BY), una volta al giorno verso le 17:00 per il giorno dopo; ogni zona ha il colore del grado più alto della giornata, il dettaglio per quota è nel riquadro della zona. Confini delle zone: EAWS. Il bollettino non sostituisce la valutazione sul posto.</p>
     </div>
   </section>
 
@@ -571,6 +588,9 @@
   window.mtLinkCam = (r) => linkCam(r);
   document.querySelectorAll('.mt-cerca').forEach((el) => el.addEventListener('input', ridisegna));
   document.querySelectorAll('.mt-vuote').forEach((c) => c.addEventListener('change', () => { window.mtVuote = c.checked; dash.draw('mappa'); }));
+  // Casella del pericolo valanghe: accende/spegne il layer delle zone (acceso di base)
+  window.mtValanghe = true;
+  document.querySelectorAll('.mt-valanghe').forEach((c) => c.addEventListener('change', () => { window.mtValanghe = c.checked; dash.draw('mappa'); }));
   document.querySelectorAll('.mt-chip[data-reg]').forEach((b) => b.addEventListener('click', () => {
     window.mtRegione = b.dataset.reg || '';
     document.querySelectorAll('.mt-chip[data-reg]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });

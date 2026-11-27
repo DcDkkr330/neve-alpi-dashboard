@@ -5,15 +5,31 @@
   const segno = (v) => v === null || v === undefined ? 'na' : (v > 0 ? '+' : '') + fmt(v, ' cm');
   const dataIt = (d) => d ? String(d).split('-').reverse().join('/') : '';
 
+  // Pericolo valanghe: colori della scala europea (gli stessi del sito AINEVA).
+  // Il 5 è a scacchi rosso e nero: lo disegna il motivo (pattern) "mt-v5" creato in mount.
+  const V_COLORI = { 1: '#ccff66', 2: '#ffff00', 3: '#ff9900', 4: '#ff0000', 5: 'url(#mt-v5)' };
+  const V_NOMI = { 1: 'debole', 2: 'moderato', 3: 'marcato', 4: 'forte', 5: 'molto forte' };
+  const V_GRIGIO = '#c3c9d1';   // zona senza grado pubblicato
+  const giornoIt = (d) => new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: '2-digit' });
+  const oraIt = (iso) => new Date(iso).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' });
+  const quotaIt = (q) => q === 'treeline' ? 'il limite del bosco' : 'i ' + q + ' m';
+
   dash.draw('mappa', {
     mount: (box) => {
       const svg = d3.select(box).append('svg').attr('width', '100%');
+      // Motivo a scacchi rosso e nero per il grado 5
+      const pat = svg.append('defs').append('pattern').attr('id', 'mt-v5')
+        .attr('patternUnits', 'userSpaceOnUse').attr('width', 6).attr('height', 6);
+      pat.append('rect').attr('width', 6).attr('height', 6).attr('fill', '#ff0000');
+      pat.append('path').attr('d', 'M0,0h3v3h-3zM3,3h3v3h-3z').attr('fill', '#000');
+      // Gli strati si disegnano nell'ordine: sfondo, zone valanghe, nomi, stazioni (le stazioni restano sopra)
       const base = svg.append('g');
+      const zone = svg.append('g');
       const lbl = svg.append('g').attr('pointer-events', 'none');
       const pts = svg.append('g');
       const tip = d3.select(box).append('div').attr('class', 'mt-tip').style('display', 'none');
       const zoomBox = d3.select(box).append('div').attr('class', 'mt-zoom');
-      const made = { svg, base, lbl, pts, tip, t: d3.zoomIdentity, fisso: null };
+      const made = { svg, base, zone, lbl, pts, tip, t: d3.zoomIdentity, fisso: null };
       made.chiudi = () => { made.fisso = null; tip.classed('mt-fisso', false).style('display', 'none'); };
       const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', (ev) => { made.t = ev.transform; if (made.place) made.place(); made.chiudi(); });
       made.zoom = zoom;
@@ -29,7 +45,7 @@
       const b = dash.data('basemap');
       box.querySelectorAll('.mt-failed').forEach((e) => e.remove());
       if (g.status === 'error' || b.status === 'error') {
-        m.base.selectAll('*').remove(); m.pts.selectAll('*').remove(); m.lbl.selectAll('*').remove();
+        m.base.selectAll('*').remove(); m.zone.selectAll('*').remove(); m.pts.selectAll('*').remove(); m.lbl.selectAll('*').remove();
         const f = document.createElement('div'); f.className = 'mt-failed'; f.textContent = 'Failed to load'; box.append(f);
         return;
       }
@@ -98,11 +114,77 @@
         } else if (r.webcam) {
           t.append('div').attr('class', 'mt-t2').style('margin', '4px 0 0').text('Tocca il cerchio per la webcam');
         }
+        posiziona(ev, t);
+      };
+      // Mette il riquadro vicino al puntatore, senza farlo uscire dalla mappa
+      const posiziona = (ev, t) => {
         const [px, py] = d3.pointer(ev, box);
         const tw = t.node().offsetWidth, th = t.node().offsetHeight;
         t.style('left', Math.max(4, Math.min(px + 14, box.clientWidth - tw - 4)) + 'px')
          .style('top', Math.max(4, py + 14 + th > box.clientHeight ? py - th - 12 : py + 14) + 'px');
       };
+
+      // ---------------- Zone del bollettino valanghe
+      const vz = dash.data('zone_valanghe');
+      const vb = dash.data('valanghe');
+      const perZona = new Map(vb.status === 'ok' ? vb.data.map((r) => [r.zona, r]) : []);
+      const zoneDati = window.mtValanghe && vz.status === 'ok'
+        ? vz.data.map((z) => ({ ...z, g: giro(z.geom), b: perZona.get(z.zona) || null }))
+        : [];
+
+      // Sotto la legenda: per quale giorno vale il bollettino mostrato
+      const bol = vb.status === 'ok' && vb.data.length ? vb.data[0] : null;
+      const oggi = new Date().toLocaleDateString('sv');   // 'AAAA-MM-GG' nell'ora del PC/telefono
+      document.querySelectorAll('.mt-vlegend').forEach((el) => { el.style.display = window.mtValanghe ? '' : 'none'; });
+      document.querySelectorAll('.mt-vdata').forEach((el) => {
+        el.textContent = !bol ? 'nessun bollettino disponibile'
+          : 'bollettino per ' + giornoIt(bol.data) + (bol.data < oggi ? ' (non aggiornato)' : '');
+      });
+
+      const showZona = (ev, z, fisso) => {
+        if (m.fisso && !fisso) return;
+        const t = m.tip; t.style('display', null).classed('mt-fisso', !!fisso).html('');
+        m.fisso = fisso ? 'zona ' + z.zona : null;
+        if (fisso) t.append('button').attr('type', 'button').attr('class', 'mt-chiudi').attr('aria-label', 'Chiudi').text('×').on('click', (e) => { e.stopPropagation(); m.chiudi(); });
+        t.append('div').attr('class', 'mt-t1').text(z.nome);
+        t.append('div').attr('class', 'mt-t2').text(z.regione + ' · zona ' + z.zona);
+        const riga = (a, g) => {
+          const d = t.append('div').attr('class', 'mt-row'); d.append('span').text(a);
+          const v = d.append('b'); v.append('i').style('background', g === 5 ? '#ff0000' : V_COLORI[g]).style('outline', '1px solid rgba(0,0,0,.25)');
+          v.append('span').text(g + ' – ' + V_NOMI[g]);
+        };
+        const b = z.b;
+        if (!b) {
+          t.append('div').attr('class', 'mt-t2').text('Grado di pericolo non pubblicato: la regione pubblica solo note sul blog del bollettino, oppure non c\'è bollettino oggi.');
+        } else {
+          riga('Pericolo', b.grado);
+          if (b.quota) {
+            riga('Sopra ' + quotaIt(b.quota), b.sopra);
+            riga('Sotto ' + quotaIt(b.quota), b.sotto);
+          }
+          if (b.variabile) t.append('div').attr('class', 'mt-t2').text('Il grado cambia nel corso della giornata: indicato il più alto.');
+          t.append('div').attr('class', 'mt-t2').style('margin', '4px 0 0').text('Bollettino per ' + giornoIt(b.data) + ', pubblicato il ' + oraIt(b.pubblicato));
+        }
+        if (fisso) {
+          const a = t.append('a').attr('class', 'mt-cam').attr('href', 'https://bollettini.aineva.it/bulletin/latest')
+            .attr('target', '_blank').attr('rel', 'noopener noreferrer').text('Apri il bollettino AINEVA');
+          a.on('click', (e) => e.stopPropagation());
+        } else {
+          t.append('div').attr('class', 'mt-t2').style('margin', '4px 0 0').text('Tocca la zona per il link al bollettino');
+        }
+        posiziona(ev, t);
+      };
+
+      const zp = m.zone.selectAll('path').data(zoneDati, (z) => z.zona).join('path')
+        .attr('d', (z) => path(z.g))
+        .attr('fill', (z) => z.b ? V_COLORI[z.b.grado] : V_GRIGIO)
+        .attr('fill-opacity', (z) => z.b ? 0.5 : 0.35)
+        .attr('stroke', 'rgba(60,60,60,.55)').attr('stroke-width', 0.7)
+        .attr('vector-effect', 'non-scaling-stroke').attr('stroke-linejoin', 'round')
+        .style('cursor', 'pointer');
+      zp.on('mouseenter', (ev, z) => showZona(ev, z, false)).on('mousemove', (ev, z) => showZona(ev, z, false))
+        .on('mouseleave', () => { if (!m.fisso) m.tip.style('display', 'none'); })
+        .on('click', (ev, z) => { ev.stopPropagation(); if (m.fisso === 'zona ' + z.zona) m.chiudi(); else { m.fisso = null; showZona(ev, z, true); } });
 
       const st = m.pts.selectAll('g.mt-st').data(dati, (r) => r.chiave).join((e) => {
         const gg = e.append('g').attr('class', 'mt-st').style('cursor', 'pointer');
@@ -127,6 +209,7 @@
       m.place = () => {
         const t = m.t;
         m.base.attr('transform', t.toString());
+        m.zone.attr('transform', t.toString());
         lg.attr('transform', (r) => `translate(${t.apply(r.xy)})`);
         lg.select('text').attr('display', t.k >= 1.8 ? null : 'none');
         st.attr('transform', (r) => `translate(${t.apply(r.xy0)})`);

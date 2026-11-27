@@ -19,6 +19,8 @@
     coordinate:          { file: 'data/coordinate_stazioni.json', tipo: 'righe' },
     basemap:             { file: 'data/basemap_alpi.json',        tipo: 'righe' },
     webcam:              { file: 'data/webcam.json',              tipo: 'righe' },
+    valanghe:            { file: 'data/valanghe.json',            tipo: 'righe' },  // bollettino AINEVA
+    zone_valanghe:       { file: 'data/zone_valanghe.json',       tipo: 'righe' },  // confini delle zone
   };
 
   const stato = {};      // id -> {status, data, message}
