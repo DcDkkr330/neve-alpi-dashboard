@@ -22,14 +22,15 @@
         .attr('patternUnits', 'userSpaceOnUse').attr('width', 6).attr('height', 6);
       pat.append('rect').attr('width', 6).attr('height', 6).attr('fill', '#ff0000');
       pat.append('path').attr('d', 'M0,0h3v3h-3zM3,3h3v3h-3z').attr('fill', '#000');
-      // Gli strati si disegnano nell'ordine: sfondo, zone valanghe, nomi, stazioni (le stazioni restano sopra)
+      // Gli strati si disegnano nell'ordine: sfondo, zone valanghe, aree di sole, nomi, stazioni (le stazioni restano sopra)
       const base = svg.append('g');
       const zone = svg.append('g');
+      const sole = svg.append('g').attr('pointer-events', 'none');   // il sole non ha riquadro: il mouse passa sotto
       const lbl = svg.append('g').attr('pointer-events', 'none');
       const pts = svg.append('g');
       const tip = d3.select(box).append('div').attr('class', 'mt-tip').style('display', 'none');
       const zoomBox = d3.select(box).append('div').attr('class', 'mt-zoom');
-      const made = { svg, base, zone, lbl, pts, tip, t: d3.zoomIdentity, fisso: null };
+      const made = { svg, base, zone, sole, lbl, pts, tip, t: d3.zoomIdentity, fisso: null };
       made.chiudi = () => { made.fisso = null; tip.classed('mt-fisso', false).style('display', 'none'); };
       const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', (ev) => { made.t = ev.transform; if (made.place) made.place(); made.chiudi(); });
       made.zoom = zoom;
@@ -45,7 +46,7 @@
       const b = dash.data('basemap');
       box.querySelectorAll('.mt-failed').forEach((e) => e.remove());
       if (g.status === 'error' || b.status === 'error') {
-        m.base.selectAll('*').remove(); m.zone.selectAll('*').remove(); m.pts.selectAll('*').remove(); m.lbl.selectAll('*').remove();
+        m.base.selectAll('*').remove(); m.zone.selectAll('*').remove(); m.sole.selectAll('*').remove(); m.pts.selectAll('*').remove(); m.lbl.selectAll('*').remove();
         const f = document.createElement('div'); f.className = 'mt-failed'; f.textContent = 'Failed to load'; box.append(f);
         return;
       }
@@ -128,14 +129,56 @@
       const vz = dash.data('zone_valanghe');
       const vb = dash.data('valanghe');
       const perZona = new Map(vb.status === 'ok' ? vb.data.map((r) => [r.zona, r]) : []);
-      const zoneDati = window.mtValanghe && vz.status === 'ok'
+      const zoneDati = window.mtStrato === 'valanghe' && vz.status === 'ok'
         ? vz.data.map((z) => ({ ...z, g: giro(z.geom), b: perZona.get(z.zona) || null }))
         : [];
 
       // Sotto la legenda: per quale giorno vale il bollettino mostrato
       const bol = vb.status === 'ok' && vb.data.length ? vb.data[0] : null;
       const oggi = new Date().toLocaleDateString('sv');   // 'AAAA-MM-GG' nell'ora del PC/telefono
-      document.querySelectorAll('.mt-vlegend').forEach((el) => { el.style.display = window.mtValanghe ? '' : 'none'; });
+      document.querySelectorAll('.mt-vlegend').forEach((el) => { el.style.display = window.mtStrato === 'valanghe' ? '' : 'none'; });
+
+      // ---------------- Aree di Sole (previsioni Open-Meteo)
+      const sd = dash.data('sole');
+      const giorniSole = sd.status === 'ok' ? sd.data : [];
+      const conSole = window.mtStrato === 'sole' && giorniSole.length > 0;
+      document.querySelectorAll('.mt-slegend, .mt-giorni').forEach((el) => { el.style.display = conSole ? '' : 'none'; });
+      if (window.mtGiornoSole >= giorniSole.length) window.mtGiornoSole = 0;
+      const giornoSole = conSole ? giorniSole[window.mtGiornoSole] : null;
+
+      // Pulsanti dei giorni: "Oggi", "Domani", poi il nome del giorno (es. "sab 05")
+      const domani = new Date(Date.now() + 864e5).toLocaleDateString('sv');
+      const nomeGiorno = (d) => d === oggi ? 'Oggi' : d === domani ? 'Domani'
+        : new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit' });
+      d3.selectAll('.mt-giorni').selectAll('button').data(giorniSole, (r) => r.giorno).join('button')
+        .attr('type', 'button').attr('class', 'mt-chip')
+        .classed('on', (r, i) => i === window.mtGiornoSole)
+        .attr('aria-pressed', (r, i) => i === window.mtGiornoSole ? 'true' : 'false')
+        .text((r) => nomeGiorno(r.giorno))
+        .on('click', (ev, r) => { window.mtGiornoSole = giorniSole.indexOf(r); dash.draw('mappa'); });
+      document.querySelectorAll('.mt-sdata').forEach((el) => {
+        el.textContent = giornoSole ? 'previsione per ' + giornoIt(giornoSole.giorno) + ', calcolata il ' + dataIt(giornoSole.letto_il.slice(0, 10)) + ' alle ' + giornoSole.letto_il.slice(11) : '';
+      });
+
+      // Dalla griglia di valori alle aree: d3.contours traccia il confine delle zone dove il cielo
+      // sereno supera il 60% e l'80% (come le curve di livello di una cartina, ma per il sole).
+      // Le curve sono in "unità di griglia": le convertiamo in longitudine e latitudine.
+      let aree = [];
+      if (giornoSole) {
+        const r = giornoSole;
+        const valori = r.sereno.map((v) => v === null ? 0 : v);
+        const inGradi = (anello) => anello.map(([x, y]) => [r.lon0 + (x - 0.5) * r.passo, r.lat0 + (y - 0.5) * r.passo]);
+        aree = d3.contours().size([r.nx, r.ny]).thresholds([60, 80])(valori).map((c) => ({
+          soglia: c.value,
+          g: giro({ type: 'MultiPolygon', coordinates: c.coordinates.map((poligono) => poligono.map(inGradi)) }),
+        }));
+      }
+      m.sole.selectAll('path').data(aree, (a) => a.soglia).join('path')
+        .attr('d', (a) => path(a.g))
+        .attr('fill', (a) => a.soglia >= 80 ? '#ffc400' : '#ffe680')
+        .attr('fill-opacity', 0.35)   // trasparenza: 1 = colore pieno, 0 = invisibile
+        .attr('stroke', (a) => a.soglia >= 80 ? '#d9a300' : 'none').attr('stroke-width', 0.8)
+        .attr('vector-effect', 'non-scaling-stroke').attr('stroke-linejoin', 'round');
       document.querySelectorAll('.mt-vdata').forEach((el) => {
         el.textContent = !bol ? 'nessun bollettino disponibile'
           : 'bollettino per ' + giornoIt(bol.data) + (bol.data < oggi ? ' (non aggiornato)' : '');
@@ -210,6 +253,7 @@
         const t = m.t;
         m.base.attr('transform', t.toString());
         m.zone.attr('transform', t.toString());
+        m.sole.attr('transform', t.toString());
         lg.attr('transform', (r) => `translate(${t.apply(r.xy)})`);
         lg.select('text').attr('display', t.k >= 1.8 ? null : 'none');
         st.attr('transform', (r) => `translate(${t.apply(r.xy0)})`);
