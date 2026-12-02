@@ -14,6 +14,15 @@
   const oraIt = (iso) => new Date(iso).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' });
   const quotaIt = (q) => q === 'treeline' ? 'il limite del bosco' : 'i ' + q + ' m';
 
+  // Vento: colore della freccia secondo la velocità media in km/h (fino a... escluso)
+  const W_COLORI = [[10, '#8fb8de'], [20, '#2f7ed8'], [30, '#7b3fc4'], [50, '#d6336c'], [Infinity, '#7a0019']];
+  const coloreVento = (v) => W_COLORI.find((c) => v < c[0])[1];
+  // Direzione in gradi → punto cardinale (il vento "da" dove arriva: 0 = da nord, 90 = da est...)
+  const CARDINALI = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+  const cardinale = (d) => CARDINALI[Math.round(d / 45) % 8];
+  // 2500 → "2.500" (toLocaleString in italiano non mette il punto nei numeri di 4 cifre)
+  const migliaia = (q) => String(q).replace(/\B(?=(\d{3})+$)/g, '.');
+
   dash.draw('mappa', {
     mount: (box) => {
       const svg = d3.select(box).append('svg').attr('width', '100%');
@@ -26,11 +35,12 @@
       const base = svg.append('g');
       const zone = svg.append('g');
       const sole = svg.append('g').attr('pointer-events', 'none');   // il sole non ha riquadro: il mouse passa sotto
+      const vento = svg.append('g');
       const lbl = svg.append('g').attr('pointer-events', 'none');
       const pts = svg.append('g');
       const tip = d3.select(box).append('div').attr('class', 'mt-tip').style('display', 'none');
       const zoomBox = d3.select(box).append('div').attr('class', 'mt-zoom');
-      const made = { svg, base, zone, sole, lbl, pts, tip, t: d3.zoomIdentity, fisso: null };
+      const made = { svg, base, zone, sole, vento, lbl, pts, tip, t: d3.zoomIdentity, fisso: null };
       made.chiudi = () => { made.fisso = null; tip.classed('mt-fisso', false).style('display', 'none'); };
       const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', (ev) => { made.t = ev.transform; if (made.place) made.place(); made.chiudi(); });
       made.zoom = zoom;
@@ -38,7 +48,7 @@
       zoomBox.append('button').attr('type', 'button').attr('aria-label', 'Ingrandisci').text('+').on('click', () => svg.transition().duration(250).call(zoom.scaleBy, 1.8));
       zoomBox.append('button').attr('type', 'button').attr('aria-label', 'Riduci').text('−').on('click', () => svg.transition().duration(250).call(zoom.scaleBy, 1 / 1.8));
       zoomBox.append('button').attr('type', 'button').attr('aria-label', 'Vista intera').text('⤢').on('click', () => svg.transition().duration(300).call(zoom.transform, d3.zoomIdentity));
-      svg.on('click.tip', (ev) => { if (!ev.target.closest || !ev.target.closest('g.mt-st')) made.chiudi(); });
+      svg.on('click.tip', (ev) => { if (!ev.target.closest || !ev.target.closest('g.mt-st, g.mt-ven')) made.chiudi(); });
       return made;
     },
     update: (box, m) => {
@@ -46,7 +56,7 @@
       const b = dash.data('basemap');
       box.querySelectorAll('.mt-failed').forEach((e) => e.remove());
       if (g.status === 'error' || b.status === 'error') {
-        m.base.selectAll('*').remove(); m.zone.selectAll('*').remove(); m.sole.selectAll('*').remove(); m.pts.selectAll('*').remove(); m.lbl.selectAll('*').remove();
+        m.base.selectAll('*').remove(); m.zone.selectAll('*').remove(); m.sole.selectAll('*').remove(); m.vento.selectAll('*').remove(); m.pts.selectAll('*').remove(); m.lbl.selectAll('*').remove();
         const f = document.createElement('div'); f.className = 'mt-failed'; f.textContent = 'Failed to load'; box.append(f);
         return;
       }
@@ -142,23 +152,34 @@
       const sd = dash.data('sole');
       const giorniSole = sd.status === 'ok' ? sd.data : [];
       const conSole = window.mtStrato === 'sole' && giorniSole.length > 0;
-      document.querySelectorAll('.mt-slegend, .mt-giorni').forEach((el) => { el.style.display = conSole ? '' : 'none'; });
-      if (window.mtGiornoSole >= giorniSole.length) window.mtGiornoSole = 0;
-      const giornoSole = conSole ? giorniSole[window.mtGiornoSole] : null;
+      document.querySelectorAll('.mt-slegend').forEach((el) => { el.style.display = conSole ? '' : 'none'; });
+
+      // ---------------- Vento (previsioni Open-Meteo)
+      const wd = dash.data('vento');
+      const giorniVento = wd.status === 'ok' ? wd.data : [];
+      const conVento = window.mtStrato === 'vento' && giorniVento.length > 0;
+      document.querySelectorAll('.mt-wlegend, .mt-quote').forEach((el) => { el.style.display = conVento ? '' : 'none'; });
+
+      // I pulsanti dei giorni servono sia al sole sia al vento: usano i giorni del layer acceso
+      const giorniLayer = conSole ? giorniSole : conVento ? giorniVento : [];
+      document.querySelectorAll('.mt-giorni').forEach((el) => { el.style.display = giorniLayer.length ? '' : 'none'; });
+      if (window.mtGiorno >= giorniLayer.length) window.mtGiorno = 0;
+      const giornoSole = conSole ? giorniSole[window.mtGiorno] : null;
+      const giornoVento = conVento ? giorniVento[window.mtGiorno] : null;
 
       // Pulsanti dei giorni: "Oggi", "Domani", poi il nome del giorno (es. "sab 05")
       const domani = new Date(Date.now() + 864e5).toLocaleDateString('sv');
       const nomeGiorno = (d) => d === oggi ? 'Oggi' : d === domani ? 'Domani'
         : new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit' });
-      d3.selectAll('.mt-giorni').selectAll('button').data(giorniSole, (r) => r.giorno).join('button')
+      d3.selectAll('.mt-giorni').selectAll('button').data(giorniLayer, (r) => r.giorno).join('button')
         .attr('type', 'button').attr('class', 'mt-chip')
-        .classed('on', (r, i) => i === window.mtGiornoSole)
-        .attr('aria-pressed', (r, i) => i === window.mtGiornoSole ? 'true' : 'false')
+        .classed('on', (r, i) => i === window.mtGiorno)
+        .attr('aria-pressed', (r, i) => i === window.mtGiorno ? 'true' : 'false')
         .text((r) => nomeGiorno(r.giorno))
-        .on('click', (ev, r) => { window.mtGiornoSole = giorniSole.indexOf(r); dash.draw('mappa'); });
-      document.querySelectorAll('.mt-sdata').forEach((el) => {
-        el.textContent = giornoSole ? 'previsione per ' + giornoIt(giornoSole.giorno) + ', calcolata il ' + dataIt(giornoSole.letto_il.slice(0, 10)) + ' alle ' + giornoSole.letto_il.slice(11) : '';
-      });
+        .on('click', (ev, r) => { window.mtGiorno = giorniLayer.indexOf(r); dash.draw('mappa'); });
+      const calcolata = (r) => 'previsione per ' + giornoIt(r.giorno) + ', calcolata il ' + dataIt(r.letto_il.slice(0, 10)) + ' alle ' + r.letto_il.slice(11);
+      document.querySelectorAll('.mt-sdata').forEach((el) => { el.textContent = giornoSole ? calcolata(giornoSole) : ''; });
+      document.querySelectorAll('.mt-wdata').forEach((el) => { el.textContent = giornoVento ? calcolata(giornoVento) : ''; });
 
       // Dalla griglia di valori alle aree: d3.contours traccia il confine delle zone dove il cielo
       // sereno supera il 60% e l'80% (come le curve di livello di una cartina, ma per il sole).
@@ -229,6 +250,66 @@
         .on('mouseleave', () => { if (!m.fisso) m.tip.style('display', 'none'); })
         .on('click', (ev, z) => { ev.stopPropagation(); if (m.fisso === 'zona ' + z.zona) m.chiudi(); else { m.fisso = null; showZona(ev, z, true); } });
 
+      // ---------------- Frecce del vento alla quota scelta
+      // Ogni punto della griglia diventa una freccia: punta VERSO dove va il vento (il vento "da nord"
+      // ha la freccia verso il basso) e ha il colore della velocità media dalle 9 alle 16.
+      const quota = window.mtQuotaVento;
+      const frecce = [];
+      if (giornoVento) {
+        const r = giornoVento;
+        r[`v${quota}`].forEach((v, i) => {
+          if (v === null) return;
+          const lon = r.lon0 + (i % r.nx) * r.passo, lat = r.lat0 + Math.floor(i / r.nx) * r.passo;
+          frecce.push({ i, v, d: r[`d${quota}`][i], lon, lat, xy: proj([lon, lat]), gx: i % r.nx, gy: Math.floor(i / r.nx) });
+        });
+      }
+      const showVento = (ev, f, fisso) => {
+        if (m.fisso && !fisso) return;
+        const r = giornoVento;
+        const t = m.tip; t.style('display', null).classed('mt-fisso', !!fisso).html('');
+        m.fisso = fisso ? 'vento ' + f.i : null;
+        if (fisso) t.append('button').attr('type', 'button').attr('class', 'mt-chiudi').attr('aria-label', 'Chiudi').text('×').on('click', (e) => { e.stopPropagation(); m.chiudi(); });
+        t.append('div').attr('class', 'mt-t1').text('Vento medio dalle 9 alle 16');
+        t.append('div').attr('class', 'mt-t2').text(giornoIt(r.giorno) + ' · punto ' + fmt(f.lat) + '°N ' + fmt(f.lon) + '°E');
+        const riga = (a, v, d, scelta) => {
+          const el = t.append('div').attr('class', 'mt-row');
+          el.append('span').text(a);
+          const b = el.append('b');
+          if (v === null) { b.text('na'); return; }
+          if (scelta) b.append('i').style('background', coloreVento(v));
+          b.append('span').text(v + ' km/h da ' + cardinale(d));
+        };
+        r.quote.forEach((q) => riga('a ' + migliaia(q) + ' m', r[`v${q}`][f.i], r[`d${q}`][f.i], q === quota));
+        // "Al suolo": a 10 m dal terreno del modello, che è più liscio e più basso delle montagne vere
+        t.append('div').attr('class', 'mt-t2').style('margin', '6px 0 2px').text('Al suolo (terreno del modello, non la quota reale):');
+        riga('Vento medio al suolo', r.suolo_v[f.i], r.suolo_d[f.i], false);
+        const raff = r.suolo_raff[f.i];
+        const el = t.append('div').attr('class', 'mt-row');
+        el.append('span').text('Raffiche al suolo fino a');
+        el.append('b').text(raff === null ? 'na' : raff + ' km/h');
+        t.append('div').attr('class', 'mt-t2').style('margin', '4px 0 0').text('In quota le raffiche non sono previste dal modello.');
+        posiziona(ev, t);
+      };
+      const fr = m.vento.selectAll('g.mt-ven').data(frecce, (f) => f.i).join((e) => {
+        const gg = e.append('g').attr('class', 'mt-ven').style('cursor', 'pointer');
+        gg.append('circle').attr('r', 11).attr('fill', 'transparent');   // area più grande per il mouse e il dito
+        // Freccia disegnata verso l'alto (nord); poi la si ruota. Il bordo bianco la fa leggere su ogni sfondo.
+        gg.append('path').attr('class', 'mt-ven-alone').attr('d', 'M0,9V-6M-4.5,-2L0,-9L4.5,-2')
+          .attr('fill', 'none').attr('stroke', '#fff').attr('stroke-width', 4.5).attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
+        gg.append('path').attr('class', 'mt-ven-freccia').attr('d', 'M0,9V-6M-4.5,-2L0,-9L4.5,-2')
+          .attr('fill', 'none').attr('stroke-width', 2.2).attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
+        return gg;
+      });
+      // La direzione dice da dove ARRIVA il vento: per far puntare la freccia dove VA si aggiungono 180°
+      fr.selectAll('path').attr('transform', (f) => `rotate(${f.d + 180})`);
+      fr.select('.mt-ven-freccia').attr('stroke', (f) => coloreVento(f.v));
+      fr.on('mouseenter', (ev, f) => showVento(ev, f, false)).on('mousemove', (ev, f) => showVento(ev, f, false))
+        .on('mouseleave', () => { if (!m.fisso) m.tip.style('display', 'none'); })
+        .on('click', (ev, f) => { ev.stopPropagation(); if (m.fisso === 'vento ' + f.i) m.chiudi(); else { m.fisso = null; showVento(ev, f, true); } });
+      document.querySelectorAll('.mt-quote .mt-chip').forEach((b) => {
+        const on = Number(b.dataset.quota) === quota; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+
       const st = m.pts.selectAll('g.mt-st').data(dati, (r) => r.chiave).join((e) => {
         const gg = e.append('g').attr('class', 'mt-st').style('cursor', 'pointer');
         gg.append('circle');
@@ -254,6 +335,17 @@
         m.base.attr('transform', t.toString());
         m.zone.attr('transform', t.toString());
         m.sole.attr('transform', t.toString());
+        fr.attr('transform', (f) => `translate(${t.apply(f.xy)})`);   // le frecce si spostano ma non si ingrandiscono
+        // Frecce troppo vicine si sovrappongono: se due punti della griglia distano meno di SPAZIO pixel
+        // se ne mostra uno ogni 2, 4, 8 o 16. Ingrandendo la mappa i punti si allontanano e compaiono tutti.
+        if (giornoVento) {
+          const SPAZIO = 30;
+          const r = giornoVento;
+          const passoPx = (proj([r.lon0 + r.passo, r.lat0])[0] - proj([r.lon0, r.lat0])[0]) * t.k;
+          let salto = 1;
+          while (passoPx * salto < SPAZIO && salto < 16) salto *= 2;   // raddoppia finché c'è abbastanza spazio
+          fr.attr('display', (f) => f.gx % salto === 0 && f.gy % salto === 0 ? null : 'none');
+        }
         lg.attr('transform', (r) => `translate(${t.apply(r.xy)})`);
         lg.select('text').attr('display', t.k >= 1.8 ? null : 'none');
         st.attr('transform', (r) => `translate(${t.apply(r.xy0)})`);

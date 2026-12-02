@@ -22,6 +22,7 @@
     valanghe:            { file: 'data/valanghe.json',            tipo: 'righe' },  // bollettino AINEVA
     zone_valanghe:       { file: 'data/zone_valanghe.json',       tipo: 'righe' },  // confini delle zone
     sole:                { file: 'data/sole.json',                tipo: 'righe' },  // previsioni Open-Meteo
+    vento:               { file: 'data/vento.json',               tipo: 'righe' },  // previsioni Open-Meteo
   };
 
   const stato = {};      // id -> {status, data, message}

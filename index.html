@@ -144,7 +144,8 @@
   .mt-vlegend i { border: 1px solid rgba(0,0,0,.25); }
   .mt-vlegend i.mt-v5 { background: repeating-conic-gradient(#ff0000 0 25%, #000 0 50%) 0 0 / .35rem .35rem; }
   .mt-vlegend i.mt-v0 { background: #c3c9d1; }
-  .mt-vlegend .mt-vdata, .mt-slegend .mt-sdata { font-style: italic; }
+  .mt-vlegend .mt-vdata, .mt-slegend .mt-sdata, .mt-wlegend .mt-wdata { font-style: italic; }
+  .mt-quote { margin-bottom: var(--cds-gap-sm); }
   .mt-slegend i { border: 1px solid rgba(0,0,0,.2); }
   .mt-strati, .mt-giorni { margin-bottom: var(--cds-gap-sm); }
   .mt-opt { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); cursor: pointer; margin-bottom: var(--cds-gap-sm); }
@@ -355,14 +356,32 @@
         <span class="mt-lbl">Sulla mappa</span>
         <button type="button" class="mt-chip on" data-strato="valanghe" aria-pressed="true">Pericolo valanghe</button>
         <button type="button" class="mt-chip" data-strato="sole" aria-pressed="false">Aree di Sole</button>
+        <button type="button" class="mt-chip" data-strato="vento" aria-pressed="false">Vento</button>
         <button type="button" class="mt-chip" data-strato="" aria-pressed="false">Niente</button>
       </div>
-      <div class="mt-mapbox" data-draw="mappa" data-source="mappa_stazioni basemap valanghe zone_valanghe sole"></div>
+      <div class="mt-mapbox" data-draw="mappa" data-source="mappa_stazioni basemap valanghe zone_valanghe sole vento"></div>
       <!-- Legende e pulsanti dei giorni stanno SOTTO la mappa: hanno altezze diverse per ogni layer,
            e sopra la mappa la farebbero "saltare" su e giù cambiando layer -->
       <div class="mt-sotto">
         <!-- Pulsanti dei giorni delle Aree di Sole: li crea mappa.js leggendo i giorni presenti nei dati -->
         <div class="mt-chips mt-giorni" style="display:none"><span class="mt-lbl">Giorno</span></div>
+        <!-- Quota del vento: mappa.js accende il pulsante della quota scelta -->
+        <div class="mt-chips mt-quote" style="display:none">
+          <span class="mt-lbl">Quota</span>
+          <button type="button" class="mt-chip" data-quota="2000" aria-pressed="false">2.000 m</button>
+          <button type="button" class="mt-chip on" data-quota="2500" aria-pressed="true">2.500 m</button>
+          <button type="button" class="mt-chip" data-quota="3000" aria-pressed="false">3.000 m</button>
+        </div>
+        <!-- Legenda del vento: colori della velocità media in km/h (gli stessi di W_COLORI in mappa.js) -->
+        <div class="mt-legend mt-wlegend" style="display:none">
+          <span><i style="background:#8fb8de"></i>meno di 10 km/h</span>
+          <span><i style="background:#2f7ed8"></i>10–19</span>
+          <span><i style="background:#7b3fc4"></i>20–29</span>
+          <span><i style="background:#d6336c"></i>30–49</span>
+          <span><i style="background:#7a0019"></i>50 e oltre</span>
+          <span>la freccia punta dove va il vento</span>
+          <span class="mt-wdata"></span>
+        </div>
         <!-- Legenda delle Aree di Sole -->
         <div class="mt-legend mt-slegend" style="display:none">
           <span><i style="background:#ffe680"></i>sole (60–79% di cielo sereno dalle 9 alle 16)</span>
@@ -383,7 +402,8 @@
       </div>
       <p class="mt-foot">Posizione delle stazioni dalle anagrafiche ARPA Piemonte, ARPA Lombardia (dati.lombardia.it) e Centro Funzionale VdA. Confini e laghi: Natural Earth e openpolis.
         Pericolo valanghe: bollettino AINEVA (bollettini.aineva.it, licenza CC BY), una volta al giorno verso le 17:00 per il giorno dopo; ogni zona ha il colore del grado più alto della giornata, il dettaglio per quota è nel riquadro della zona. Confini delle zone: EAWS. Il bollettino non sostituisce la valutazione sul posto.
-        Aree di Sole: previsioni Open-Meteo (open-meteo.com, licenza CC BY 4.0) su una griglia di circa 20 km, aggiornate una volta al giorno; la percentuale di cielo sereno è 100 meno la copertura nuvolosa media dalle 9 alle 16.</p>
+        Aree di Sole: previsioni Open-Meteo (open-meteo.com, licenza CC BY 4.0) su una griglia di circa 20 km, aggiornate una volta al giorno; la percentuale di cielo sereno è 100 meno la copertura nuvolosa media dalle 9 alle 16.
+        Vento: previsioni Open-Meteo (CC BY 4.0) su una griglia di circa 10 km (ingrandendo la mappa compaiono più frecce), solo per oggi e i 2 giorni successivi, vento medio dalle 9 alle 16 alla quota scelta, calcolato tra i livelli di pressione del modello; "al suolo" vuol dire a 10 m dal terreno del modello, che è più basso e liscio delle montagne vere.</p>
     </div>
   </section>
 
@@ -612,9 +632,14 @@
   window.mtLinkCam = (r) => linkCam(r);
   document.querySelectorAll('.mt-cerca').forEach((el) => el.addEventListener('input', ridisegna));
   document.querySelectorAll('.mt-vuote').forEach((c) => c.addEventListener('change', () => { window.mtVuote = c.checked; dash.draw('mappa'); }));
-  // Layer sotto le stazioni: 'valanghe' (di base), 'sole' oppure '' (niente)
+  // Layer sotto le stazioni: 'valanghe' (di base), 'sole', 'vento' oppure '' (niente)
   window.mtStrato = 'valanghe';
-  window.mtGiornoSole = 0;   // 0 = il primo giorno dei dati (oggi), 1 = domani...
+  window.mtGiorno = 0;          // giorno di Sole e Vento: 0 = il primo giorno dei dati (oggi), 1 = domani...
+  window.mtQuotaVento = 2500;   // quota del vento mostrata sulla mappa (2000, 2500 o 3000 m)
+  document.querySelectorAll('.mt-quote .mt-chip').forEach((b) => b.addEventListener('click', () => {
+    window.mtQuotaVento = Number(b.dataset.quota);
+    dash.draw('mappa');
+  }));
   document.querySelectorAll('.mt-chip[data-strato]').forEach((b) => b.addEventListener('click', () => {
     window.mtStrato = b.dataset.strato;
     document.querySelectorAll('.mt-chip[data-strato]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
