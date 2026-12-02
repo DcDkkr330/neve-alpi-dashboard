@@ -116,6 +116,17 @@
         riga('Neve ultime 72h', segno(r.h72));
         riga('Neve ultime 24h', segno(r.h24));
         riga('Neve al suolo', fmt(r.hs, ' cm'));
+        if (r.raffica_kmh !== null || r.raffica72_kmh !== null) {
+          riga('Raffica oggi', fmt(r.raffica_kmh, ' km/h'));
+          riga('Raffica max ultime 72h', fmt(r.raffica72_kmh, ' km/h'));
+        }
+        // Temperature: solo se la stazione ha il termometro (almeno un valore)
+        if ([r.tmin, r.tmin72, r.tmax, r.tmax72].some((v) => v !== null && v !== undefined)) {
+          riga('Minima oggi', fmt(r.tmin, ' °C'));
+          riga('Minima ultime 72h', fmt(r.tmin72, ' °C'));
+          riga('Massima oggi', fmt(r.tmax, ' °C'));
+          riga('Massima ultime 72h', fmt(r.tmax72, ' °C'));
+        }
         if (r.h72 !== null && r.h72 < 0) t.append('div').attr('class', 'mt-t2').text('Neve al suolo in calo: sulla mappa 0.');
         if (r.sospetto) t.append('div').attr('class', 'mt-warn').text('Sospetto: ' + r.sospetto);
         if (fisso) {
@@ -320,11 +331,14 @@
       st.on('mouseenter', (ev, r) => showTip(ev, r, false)).on('mousemove', (ev, r) => showTip(ev, r, false))
         .on('mouseleave', () => { if (!m.fisso) m.tip.style('display', 'none'); })
         .on('click', (ev, r) => { ev.stopPropagation(); if (m.fisso === r.chiave) m.chiudi(); else { m.fisso = null; showTip(ev, r, true); } });
+      // Bordo del cerchio: rosso se la raffica (oggi o nelle 72h) supera 30 km/h, arancione se il valore
+      // della neve è sospetto, altrimenti grigio-blu. Il tratteggio dice "sospetto" anche quando il bordo è rosso.
+      const ROSSO_VENTO = '#ff3b3b';   // lo stesso rosso delle raffiche nella tabella
       st.select('circle')
-        .attr('r', (r) => r.vuota ? 3 : (r.h72_mappa >= 100 ? 12.5 : 10.5))
+        .attr('r', (r) => r.vuota ? (r.vento_forte ? 4 : 3) : (r.h72_mappa >= 100 ? 12.5 : 10.5))
         .attr('fill', (r) => r.vuota ? 'var(--cds-chart-muted)' : colore(r.h72_mappa)[1])
-        .attr('stroke', (r) => r.vuota ? 'none' : r.sospetto ? '#e0731a' : 'rgba(20,40,70,.45)')
-        .attr('stroke-width', (r) => r.sospetto ? 2 : 1)
+        .attr('stroke', (r) => r.vento_forte ? ROSSO_VENTO : r.vuota ? 'none' : r.sospetto ? '#e0731a' : 'rgba(20,40,70,.45)')
+        .attr('stroke-width', (r) => r.vento_forte ? 2.5 : r.sospetto ? 2 : 1)
         .attr('stroke-dasharray', (r) => r.sospetto ? '3 2' : null);
       st.select('text').text((r) => r.vuota ? '' : String(r.h72_mappa))
         .attr('font-size', (r) => r.h72_mappa >= 100 ? 10 : 11)

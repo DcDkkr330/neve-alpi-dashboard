@@ -138,6 +138,7 @@
   /* Mappa */
   .mt-mlegend i { width: 1rem; height: 1rem; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }
   .mt-mlegend i.mt-dub { background: transparent; border: 2px dashed #e0731a; }
+  .mt-mlegend i.mt-vforte { background: transparent; border: 2.5px solid #ff3b3b; }
   .mt-mlegend i.mt-none { width: .45rem; height: .45rem; background: var(--cds-chart-muted); border: none; }
   .mt-sotto { margin-top: var(--cds-gap-md); }
   .mt-sotto .mt-legend { margin-bottom: 0; }
@@ -347,6 +348,7 @@
         <span><i style="background:#1b56c4"></i>30–49</span>
         <span><i style="background:#3b1d8f"></i>50 e oltre</span>
         <span><i class="mt-dub"></i>valore sospetto</span>
+        <span><i class="mt-vforte"></i>raffica oltre <b data-draw="soglia">—</b> km/h (oggi o nelle 72h)</span>
         <span><i class="mt-none"></i>stazione senza misura</span>
       </div>
       <label class="mt-opt"><input type="checkbox" class="mt-vuote"> Mostra anche le stazioni senza misura della neve</label>
@@ -440,6 +442,8 @@
               <th data-field="raffica72_kmh">Raffica vento max ultime 72h (km/h)</th>
               <th data-field="tmin">Temperatura minima oggi (°C)</th>
               <th data-field="tmin72">Temperatura minima ultime 72h (°C)</th>
+              <th data-field="tmax">Temperatura massima oggi (°C)</th>
+              <th data-field="tmax72">Temperatura massima ultime 72h (°C)</th>
             </tr>
           </thead>
           <tbody data-draw="righe"></tbody>
@@ -469,7 +473,7 @@
     </div>
   </section>
 
-  <p class="mt-foot">Neve al suolo misurata dalla stazione. Neve ultime 24h e 72h sono stime: la variazione della neve al suolo rispetto alle 08:00 di 1 e 3 giorni prima, che con l'assestamento del manto tende a sottostimare la neve caduta. Raffica vento e temperatura minima oggi: il valore del giorno della lettura, con i dati fino all'ultima ora letta. Ultime 72h: quel giorno più i due precedenti, come per la neve. Le raffiche ARPA sono in m/s: qui sono convertite in km/h (× 3,6) e arrotondate, e compaiono come na dove la stazione non ha l'anemometro. Per la Valle d'Aosta la colonna raffica riporta il vento massimo orario, l'unico dato di vento del foglio, che di solito è più basso della raffica. Valore sospetto: lettura non validata o neve al suolo che scende di almeno 10 cm nella giornata. na = misura non disponibile.</p>
+  <p class="mt-foot">Neve al suolo misurata dalla stazione. Neve ultime 24h e 72h sono stime: la variazione della neve al suolo rispetto alle 08:00 di 1 e 3 giorni prima, che con l'assestamento del manto tende a sottostimare la neve caduta. Raffica vento e temperatura minima e massima oggi: il valore del giorno della lettura, con i dati fino all'ultima ora letta. Ultime 72h: quel giorno più i due precedenti, come per la neve. Le raffiche ARPA sono in m/s: qui sono convertite in km/h (× 3,6) e arrotondate, e compaiono come na dove la stazione non ha l'anemometro. Per la Valle d'Aosta la colonna raffica riporta il vento massimo orario, l'unico dato di vento del foglio, che di solito è più basso della raffica. Valore sospetto: lettura non validata o neve al suolo che scende di almeno 10 cm nella giornata. na = misura non disponibile.</p>
 </div>
 
 <script>
@@ -479,10 +483,11 @@
         throw new Error('Il tab Riepilogo non ha restituito righe: ' + Object.keys(a || {}).join(', '));
       }
       const num = (x) => (x === '' || x === null || x === undefined) ? null : Number(String(x).replace(',', '.'));
-      const columns = ['localita', 'regione', 'quota', 'codice', 'data', 'hs', 'h24', 'h72', 'raffica', 'raffica72', 'tmin', 'tmin72', 'stato', 'ultimo'];
+      const columns = ['localita', 'regione', 'quota', 'codice', 'data', 'hs', 'h24', 'h72', 'raffica', 'raffica72', 'tmin', 'tmin72', 'stato', 'ultimo', 'tmax', 'tmax72'];
       const rows = a.values.slice(1).filter((r) => r[0]).map((r) => ({
         localita: r[0], regione: r[1] ?? '', quota: num(r[2]), codice: String(r[3] ?? ''), data: r[4] ?? '',
         hs: num(r[5]), h24: num(r[6]), h72: num(r[7]), raffica: num(r[9]), raffica72: num(r[10]), tmin: num(r[11]), tmin72: num(r[12]), stato: r[13] ?? '', ultimo: num(r[14]),
+        tmax: num(r[15]), tmax72: num(r[16]),   // temperatura massima: ultime due colonne del riepilogo
       }));
       return { columns, rows };
   };
@@ -573,7 +578,7 @@
   dash.calc('mappa_stazioni', {
     inputs: ['classifica', 'coordinate'],
     title: 'Stazioni con posizione e neve 72h',
-    description: 'Le località della classifica unite alla loro posizione (per regione e codice), con la neve ultime 72h arrotondata e i cali portati a 0 per la mappa.',
+    description: 'Le località della classifica unite alla loro posizione (per regione e codice), con la neve ultime 72h arrotondata e i cali portati a 0 per la mappa, e le raffiche (vento forte se oggi o nelle 72h superano la soglia).',
     fn: (classifica, coordinate) => {
       const pos = new Map(coordinate.map((c) => [c.regione + '|' + String(c.codice), c]));
       return classifica.map((r) => {
@@ -582,6 +587,10 @@
           chiave: r.regione + '|' + r.codice, localita: r.localita, regione: r.regione, quota: r.quota, data: r.data,
           lat: c ? Number(c.lat) : null, lon: c ? Number(c.lon) : null, hs: r.hs, h24: r.h24, h72: r.h72,
           h72_mappa: r.h72 === null ? null : Math.max(0, Math.round(r.h72)), sospetto: r.dubbio_neve, webcam: r.webcam || '',
+          raffica_kmh: r.raffica_kmh, raffica72_kmh: r.raffica72_kmh,
+          tmin: r.tmin, tmin72: r.tmin72, tmax: r.tmax, tmax72: r.tmax72,   // temperature per il riquadro
+          // vento forte: raffica di oggi o delle ultime 72h oltre la soglia della tabella (30 km/h)
+          vento_forte: r.raffica_kmh > SOGLIA_VENTO_KMH || r.raffica72_kmh > SOGLIA_VENTO_KMH,
         };
       });
     },
@@ -763,7 +772,8 @@
         dubbio(s, motivo);
         return td2;
       };
-      tr.append(vento(r.raffica_kmh, r.dubbio_vento), vento(r.raffica72_kmh, ''), cell(fmtCm(r.tmin), classeT(r.tmin)), cell(fmtCm(r.tmin72), classeT(r.tmin72)));
+      tr.append(vento(r.raffica_kmh, r.dubbio_vento), vento(r.raffica72_kmh, ''), cell(fmtCm(r.tmin), classeT(r.tmin)), cell(fmtCm(r.tmin72), classeT(r.tmin72)),
+        cell(fmtCm(r.tmax), classeT(r.tmax)), cell(fmtCm(r.tmax72), classeT(r.tmax72)));
       return tr;
     }));
   });
