@@ -92,6 +92,11 @@
   .mt-table tr:last-child td { border-bottom: none; }
   .mt-table td:first-child { font-weight: var(--cds-font-weight-medium); }
   .mt-table th.mt-key { color: var(--color-fg); }
+  /* Pulsanti di ordinamento sotto il nome di ogni colonna (li crea lo script della tabella) */
+  .mt-ord { display: block; margin-top: 3px; white-space: nowrap; }
+  .mt-ord button { font: inherit; font-size: .68rem; line-height: 1; padding: 2px 4px; margin-left: 2px; border: 1px solid var(--color-border-line); border-radius: 3px; background: var(--color-panel); color: var(--color-fg-muted); cursor: pointer; }
+  .mt-ord button:hover { border-color: #1f6fd1; color: var(--color-fg); }
+  .mt-ord button.on { background: #1f6fd1; border-color: #1f6fd1; color: #fff; }
   .mt-table td.mt-na { color: var(--color-fg-muted); }
   .mt-reg { display: inline-block; font-size: var(--cds-font-size-caption); padding: 1px var(--cds-pad-sm); border-radius: 999px; background: rgba(127,140,160,.15); color: var(--color-fg-muted); white-space: nowrap; }
   .mt-table td.mt-flag, .mt-table td.mt-flag b, .mt-table td.mt-flag .mt-pill { font-style: italic; color: var(--color-warn); }
@@ -650,11 +655,62 @@
 
   const classeT = (v) => v === null || v === undefined ? '' : v <= -10 ? 'mt-tc1' : v <= -5 ? 'mt-tc2' : v < 0 ? 'mt-tc3' : v < 5 ? 'mt-tc4' : 'mt-tc5';
 
+  // ---------------- Ordinamento della tabella
+  // campo = il data-field della colonna; verso -1 = dal più alto al più basso (o dalla Z alla A),
+  // verso 1 = dal più basso al più alto (o dalla A alla Z). Di base: neve ultime 72h, dal più alto.
+  window.mtOrdine = { campo: 'h72', verso: -1 };
+  const COLONNE_TESTO = ['localita', 'regione'];
+  const vuoto = (v) => v === null || v === undefined || v === '';
+  const ordina = (rows) => {
+    const { campo, verso } = window.mtOrdine;
+    // .slice() fa una copia: così non si cambia l'ordine della classifica usata da mappa e riquadri.
+    // L'ordinamento di JavaScript è "stabile": a parità di valore resta l'ordine per neve 72h.
+    return rows.slice().sort((a, b) => {
+      const x = a[campo], y = b[campo];
+      if (vuoto(x) || vuoto(y)) return vuoto(x) - vuoto(y);   // i valori mancanti (na) sempre in fondo
+      return typeof x === 'string' ? verso * x.localeCompare(y, 'it') : verso * (x - y);
+    });
+  };
+  // Accende il pulsante scelto ed evidenzia la sua colonna
+  const segnaOrdine = () => {
+    document.querySelectorAll('.mt-table th[data-field]').forEach((th) => {
+      th.classList.toggle('mt-key', th.dataset.field === window.mtOrdine.campo);
+      th.querySelectorAll('.mt-ord button').forEach((b) => {
+        const on = th.dataset.field === window.mtOrdine.campo && Number(b.dataset.verso) === window.mtOrdine.verso;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    });
+  };
+  // Due pulsanti sotto il nome di ogni colonna
+  document.querySelectorAll('.mt-table th[data-field]').forEach((th) => {
+    const campo = th.dataset.field;
+    const nome = th.textContent;
+    const testo = COLONNE_TESTO.includes(campo);
+    const scelte = testo
+      ? [[1, 'A→Z', 'dalla A alla Z'], [-1, 'Z→A', 'dalla Z alla A']]
+      : [[-1, '▼', 'dal più alto al più basso'], [1, '▲', 'dal più basso al più alto']];
+    const box = document.createElement('span');
+    box.className = 'mt-ord';
+    scelte.forEach(([verso, simbolo, spiegazione]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.verso = String(verso);
+      b.textContent = simbolo;
+      b.title = 'Ordina ' + spiegazione;                    // suggerimento al passaggio del mouse
+      b.setAttribute('aria-label', 'Ordina per ' + nome + ' ' + spiegazione);
+      b.addEventListener('click', () => { window.mtOrdine = { campo, verso }; segnaOrdine(); dash.draw('righe'); });
+      box.append(b);
+    });
+    th.append(box);
+  });
+  segnaOrdine();
+
   dash.draw('righe', (tbody) => {
     const g = dash.data('classifica');
     if (g.status !== 'ok') { tbody.replaceChildren(); return; }
     const max = Math.max(1, ...g.data.map((r) => (r.h72 > 0 ? r.h72 : 0)));
-    const rows = filtra(g.data);
+    const rows = ordina(filtra(g.data));
     tbody.replaceChildren(...rows.map((r) => {
       const tr = document.createElement('tr');
       const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; if (text === NA) td.className = 'mt-na'; else if (cls) td.className = cls; return td; };
