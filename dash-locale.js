@@ -1,7 +1,7 @@
 /*
  * dash-locale.js — versione locale del motore della dashboard.
  * Nella dashboard online questo lavoro lo fa la piattaforma: legge i dati,
- * calcola i valori derivati e ridisegna mappa, tabella e grafici.
+ * calcola i valori derivati e ridisegna mappa e tabella.
  * Qui le stesse funzioni (dash.loader, dash.calc, dash.draw, dash.data...)
  * leggono i file della cartella data/.
  */
@@ -13,9 +13,6 @@
     riepilogo:           { file: 'data/riepilogo_piemonte.json',  tipo: 'foglio' },
     riepilogo_lombardia: { file: 'data/riepilogo_lombardia.json', tipo: 'foglio' },
     riepilogo_vda:       { file: 'data/riepilogo_vda.json',       tipo: 'foglio' },
-    letture_piemonte:    { file: 'data/letture_piemonte.json',    tipo: 'foglio' },
-    letture_lombardia:   { file: 'data/letture_lombardia.json',   tipo: 'foglio' },
-    letture_vda:         { file: 'data/letture_vda.json',         tipo: 'foglio' },
     coordinate:          { file: 'data/coordinate_stazioni.json', tipo: 'righe' },
     basemap:             { file: 'data/basemap_alpi.json',        tipo: 'righe' },
     webcam:              { file: 'data/webcam.json',              tipo: 'righe' },
