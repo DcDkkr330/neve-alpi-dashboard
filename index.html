@@ -85,6 +85,7 @@
   .mt-panel { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: calc(var(--cds-radius) * 2); padding: var(--cds-pad-lg); }
   .mt-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-lg); margin: 0 0 var(--cds-gap-md); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
   .mt-legend span { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); }
+  .mt-filtri-gite { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-lg); margin: 0 0 var(--cds-gap-md); }
   .mt-legend i { display: inline-block; width: 1.1rem; height: .7rem; border-radius: 999px; }
   .mt-wrap { overflow: auto; max-height: 72vh; }
   .mt-table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; min-width: 52rem; }
@@ -445,6 +446,33 @@
         <span><i class="mt-diff d3" style="width:auto;min-width:0">OS</i> ottimo sciatore (da 3.3, da S4)</span>
         <span>A = alpinistica (attrezzatura da ghiacciaio o difficoltà globale da AD in su)</span>
       </div>
+      <!-- Filtri solo per la tabella delle gite: data-gf = quale filtro, data-v = il valore del pulsante -->
+      <div class="mt-filtri-gite">
+        <div class="mt-chips" role="group" aria-label="Difficoltà">
+          <span class="mt-lbl">Difficoltà</span>
+          <button type="button" class="mt-chip on" data-gf="diff" data-v="" aria-pressed="true">Tutte</button>
+          <button type="button" class="mt-chip" data-gf="diff" data-v="MS" aria-pressed="false">MS</button>
+          <button type="button" class="mt-chip" data-gf="diff" data-v="BS" aria-pressed="false">BS</button>
+          <button type="button" class="mt-chip" data-gf="diff" data-v="OS" aria-pressed="false">OS</button>
+        </div>
+        <div class="mt-chips" role="group" aria-label="Dislivello">
+          <span class="mt-lbl">Dislivello</span>
+          <button type="button" class="mt-chip on" data-gf="disl" data-v="" aria-pressed="true">Tutti</button>
+          <button type="button" class="mt-chip" data-gf="disl" data-v="0-600" aria-pressed="false">fino a 600 m</button>
+          <button type="button" class="mt-chip" data-gf="disl" data-v="601-900" aria-pressed="false">601–900 m</button>
+          <button type="button" class="mt-chip" data-gf="disl" data-v="901-1200" aria-pressed="false">901–1200 m</button>
+          <button type="button" class="mt-chip" data-gf="disl" data-v="1201-1500" aria-pressed="false">1201–1500 m</button>
+          <button type="button" class="mt-chip" data-gf="disl" data-v="1501-99999" aria-pressed="false">oltre 1500 m</button>
+        </div>
+        <div class="mt-chips" role="group" aria-label="Esposizione">
+          <span class="mt-lbl">Esposizione</span>
+          <button type="button" class="mt-chip on" data-gf="espo" data-v="" aria-pressed="true">Tutte</button>
+          <button type="button" class="mt-chip" data-gf="espo" data-v="N" aria-pressed="false">N</button>
+          <button type="button" class="mt-chip" data-gf="espo" data-v="E" aria-pressed="false">E</button>
+          <button type="button" class="mt-chip" data-gf="espo" data-v="S" aria-pressed="false">S</button>
+          <button type="button" class="mt-chip" data-gf="espo" data-v="O" aria-pressed="false">O</button>
+        </div>
+      </div>
       <div class="mt-wrap">
         <table class="mt-table" data-ordine="gite">
           <thead>
@@ -643,9 +671,40 @@
     return rows.filter((r) => (!window.mtRegione || r.regione === window.mtRegione)
       && (!q || (r.nome + ' ' + r.partenza).toLowerCase().includes(q)));
   };
-  window.mtFiltraGite = filtraGite;
+  // Filtri in più delle gite (difficoltà, dislivello, esposizione): '' = tutte.
+  // Valgono per la tabella Gite e per i segnaposto della mappa.
+  const filtriGite = { diff: '', disl: '', espo: '' };
+  const filtraGiteTabella = (rows) => {
+    const [dMin, dMax] = filtriGite.disl ? filtriGite.disl.split('-').map(Number) : [0, 0];
+    return filtraGite(rows).filter((r) =>
+      // difficoltà: "OS" vale anche per "OSA" (la A di alpinistica si aggiunge alla sigla)
+      (!filtriGite.diff || r.diff.startsWith(filtriGite.diff))
+      // dislivello: le gite senza dislivello restano fuori quando si sceglie una fascia
+      && (!filtriGite.disl || (r.disl !== null && r.disl >= dMin && r.disl <= dMax))
+      // esposizione: "N" prende anche NE e NO, "E" anche NE e SE... (r.espo è ad esempio "N, NE")
+      && (!filtriGite.espo || r.espo.split(', ').some((e) => e.includes(filtriGite.espo))));
+  };
+  window.mtFiltraGite = filtraGiteTabella;   // la usa mappa.js per scegliere i segnaposto
+  // Sulla mappa servono gli stessi pulsanti: invece di riscriverli, si copia (cloneNode) il blocco
+  // della tab Gite e lo si mette sotto la casella "Mostra le partenze". Si vede solo con la casella spuntata.
+  const filtriTab = document.querySelector('#gite .mt-filtri-gite');
+  const filtriMappa = filtriTab.cloneNode(true);
+  filtriMappa.hidden = true;
+  document.querySelector('.mt-mostra-gite').closest('label').after(filtriMappa);
+  // Un clic su un pulsante (in una qualsiasi delle due copie) accende il pulsante uguale anche nell'altra
+  document.querySelectorAll('.mt-chip[data-gf]').forEach((b) => b.addEventListener('click', () => {
+    const quale = b.dataset.gf;   // 'diff', 'disl' o 'espo'
+    filtriGite[quale] = b.dataset.v;
+    document.querySelectorAll('.mt-chip[data-gf="' + quale + '"]').forEach((x) => { const on = x.dataset.v === b.dataset.v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    dash.draw('gite');
+    dash.draw('mappa');
+  }));
   window.mtMostraGite = false;   // segnaposto delle partenze sulla mappa: spenti all'inizio
-  document.querySelectorAll('.mt-mostra-gite').forEach((c) => c.addEventListener('change', () => { window.mtMostraGite = c.checked; dash.draw('mappa'); }));
+  document.querySelectorAll('.mt-mostra-gite').forEach((c) => c.addEventListener('change', () => {
+    window.mtMostraGite = c.checked;
+    filtriMappa.hidden = !c.checked;
+    dash.draw('mappa');
+  }));
   window.mtLinkCam = (r) => linkCam(r);
   document.querySelectorAll('.mt-cerca').forEach((el) => el.addEventListener('input', ridisegna));
   document.querySelectorAll('.mt-vuote').forEach((c) => c.addEventListener('change', () => { window.mtVuote = c.checked; dash.draw('mappa'); }));
@@ -869,7 +928,7 @@
   window.mtClasseDiff = (r) => r.diff.startsWith('MS') ? 'd1' : r.diff.startsWith('BS') ? 'd2' : r.diff.startsWith('OS') ? 'd3' : '';
   dash.draw('conta-gite', (el) => {
     const g = dash.data('gite');
-    el.textContent = g.status === 'ok' ? filtraGite(g.data).length.toLocaleString('it-IT') : '—';
+    el.textContent = g.status === 'ok' ? filtraGiteTabella(g.data).length.toLocaleString('it-IT') : '—';
   });
   dash.draw('gite', (tbody) => {
     const g = dash.data('gite');
@@ -877,7 +936,7 @@
     if (g.status !== 'ok') { tbody.replaceChildren(); return; }
     // Si disegna solo se la tab è aperta: sono quasi 3.000 righe
     if (document.getElementById('gite').hidden) return;
-    const rows = ordina(filtraGite(g.data), window.mtOrdineGite);
+    const rows = ordina(filtraGiteTabella(g.data), window.mtOrdineGite);
     tbody.replaceChildren(...rows.map((r) => {
       const tr = document.createElement('tr');
       const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; td.className = text === NA ? 'mt-na' : (cls || ''); return td; };
