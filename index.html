@@ -9,9 +9,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Neve Alpi – mappa e tabella</title>
-<link rel="stylesheet" href="tema.css">
+<!-- "?v=..." = numero di versione: quando cambi tema.css, dash-locale.js o mappa.js, cambia anche la data qui
+     (e in fondo per mappa.js). Per il browser diventa un indirizzo nuovo e scarica il file aggiornato,
+     invece di usare la copia vecchia che tiene in memoria (cache). -->
+<link rel="stylesheet" href="tema.css?v=2026-12-07">
 <script src="d3.min.js"></script>
-<script src="dash-locale.js"></script>
+<script src="dash-locale.js?v=2026-12-07"></script>
 </head>
 <body>
 <div id="dash-root" lang="it">
@@ -98,6 +101,18 @@
   .mt-ord button:hover { border-color: #1f6fd1; color: var(--color-fg); }
   .mt-ord button.on { background: #1f6fd1; border-color: #1f6fd1; color: #fff; }
   .mt-table td.mt-na { color: var(--color-fg-muted); }
+  /* Tab Gite */
+  .mt-prov { display: block; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 2px; }
+  .mt-table td.mt-sx, .mt-table th.mt-sx { text-align: left; }
+  .mt-diff { display: inline-block; min-width: 2.6rem; text-align: center; font-weight: var(--cds-font-weight-medium); padding: 1px 6px; border-radius: 3px; }
+  .mt-diff.d1 { background: #d9f2d0; color: #1e5b12; }
+  .mt-diff.d2 { background: #cfe3fb; color: #0c3f7a; }
+  .mt-diff.d3 { background: #ffd9c2; color: #7a2e00; }
+  .mt-diff small { font-weight: 400; opacity: .75; }
+  i.mt-pin-ico { display: inline-block; vertical-align: middle; margin-left: 4px; width: 10px; height: 10px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #1d7a46; border: 1.5px solid #fff; outline: 1px solid rgba(0,0,0,.25); }
+  .mt-tip ul.mt-elenco { margin: 4px 0 0; padding-left: 1.1em; max-width: 22rem; }
+  .mt-tip ul.mt-elenco li { margin: 1px 0; }
+  .mt-tip ul.mt-elenco a { color: inherit; }
   .mt-reg { display: inline-block; font-size: var(--cds-font-size-caption); padding: 1px var(--cds-pad-sm); border-radius: 999px; background: rgba(127,140,160,.15); color: var(--color-fg-muted); white-space: nowrap; }
   .mt-table td.mt-flag, .mt-table td.mt-flag b, .mt-table td.mt-flag .mt-pill { font-style: italic; color: var(--color-warn); }
   .mt-table td a.mt-link { color: inherit; text-decoration: underline; text-decoration-color: var(--color-border-line); text-underline-offset: 3px; }
@@ -283,6 +298,7 @@
   <nav class="mt-tabs" role="tablist" aria-label="Viste">
     <button type="button" class="mt-tab on" role="tab" data-tab="mappa" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Mappa</button>
     <button type="button" class="mt-tab" role="tab" data-tab="tabella" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h18M3 12h18M3 19h18M9 5v14"/></svg>Tabella</button>
+    <button type="button" class="mt-tab" role="tab" data-tab="gite" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 20 6-11 4 6 2-3 6 8z"/><path d="m8 11 1.5 1.5L11 11"/></svg>Gite</button>
   </nav>
 
   <div class="mt-bar">
@@ -321,6 +337,7 @@
         <span><i class="mt-none"></i>stazione senza misura</span>
       </div>
       <label class="mt-opt"><input type="checkbox" class="mt-vuote"> Mostra anche le stazioni senza misura della neve</label>
+      <label class="mt-opt"><input type="checkbox" class="mt-mostra-gite"> Mostra le partenze delle gite di scialpinismo <i class="mt-pin-ico" aria-hidden="true"></i></label>
       <!-- Cosa colorare sotto le stazioni: un layer alla volta, perché il giallo del sole
            si confonderebbe con il giallo del grado 2 del pericolo valanghe -->
       <div class="mt-chips mt-strati">
@@ -330,7 +347,7 @@
         <button type="button" class="mt-chip" data-strato="vento" aria-pressed="false">Vento</button>
         <button type="button" class="mt-chip" data-strato="" aria-pressed="false">Niente</button>
       </div>
-      <div class="mt-mapbox" data-draw="mappa" data-source="mappa_stazioni basemap valanghe zone_valanghe sole vento"></div>
+      <div class="mt-mapbox" data-draw="mappa" data-source="mappa_stazioni basemap valanghe zone_valanghe sole vento gite"></div>
       <!-- Legende e pulsanti dei giorni stanno SOTTO la mappa: hanno altezze diverse per ogni layer,
            e sopra la mappa la farebbero "saltare" su e giù cambiando layer -->
       <div class="mt-sotto">
@@ -374,6 +391,7 @@
       <p class="mt-foot">Posizione delle stazioni dalle anagrafiche ARPA Piemonte, ARPA Lombardia (dati.lombardia.it) e Centro Funzionale VdA. Confini e laghi: Natural Earth e openpolis.
         Pericolo valanghe: bollettino AINEVA (bollettini.aineva.it, licenza CC BY), una volta al giorno verso le 17:00 per il giorno dopo; ogni zona ha il colore del grado più alto della giornata, il dettaglio per quota è nel riquadro della zona. Confini delle zone: EAWS. Il bollettino non sostituisce la valutazione sul posto.
         Aree di Sole: previsioni Open-Meteo (open-meteo.com, licenza CC BY 4.0) su una griglia di circa 20 km, aggiornate una volta al giorno; la percentuale di cielo sereno è 100 meno la copertura nuvolosa media dalle 9 alle 16.
+        Gite: itinerari di <a href="https://www.camptocamp.org" target="_blank" rel="noopener noreferrer">camptocamp.org</a> (licenza <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>), un segnaposto per ogni punto di partenza.
         Vento: previsioni Open-Meteo (CC BY 4.0) su una griglia di circa 10 km (ingrandendo la mappa compaiono più frecce), solo per oggi e i 2 giorni successivi, vento medio dalle 9 alle 16 alla quota scelta, calcolato tra i livelli di pressione del modello; "al suolo" vuol dire a 10 m dal terreno del modello, che è più basso e liscio delle montagne vere.</p>
     </div>
   </section>
@@ -416,7 +434,39 @@
     </div>
   </section>
 
-  <p class="mt-foot">Neve al suolo misurata dalla stazione. Neve ultime 24h e 72h sono stime: la variazione della neve al suolo rispetto alle 08:00 di 1 e 3 giorni prima, che con l'assestamento del manto tende a sottostimare la neve caduta. Raffica vento e temperatura minima e massima oggi: il valore del giorno della lettura, con i dati fino all'ultima ora letta. Ultime 72h: quel giorno più i due precedenti, come per la neve. Le raffiche ARPA sono in m/s: qui sono convertite in km/h (× 3,6) e arrotondate, e compaiono come na dove la stazione non ha l'anemometro. Per la Valle d'Aosta la colonna raffica riporta il vento massimo orario, l'unico dato di vento del foglio, che di solito è più basso della raffica. Valore sospetto: lettura non validata o neve al suolo che scende di almeno 10 cm nella giornata. na = misura non disponibile.</p>
+  <section class="mt-page" id="gite" role="tabpanel" hidden>
+    <div class="mt-sec mt-panel" id="elenco-gite">
+      <h2>Gite di scialpinismo (<span data-draw="conta-gite">—</span>)</h2>
+      <p class="mt-note">Itinerari di scialpinismo di Piemonte, Lombardia e Valle d'Aosta presi da Camptocamp. Clicca sul nome della gita per la descrizione completa su camptocamp.org, e sulla partenza per aprirla in Google Maps. I filtri per regione e la ricerca (nome della gita o della partenza) valgono anche qui.</p>
+      <div class="mt-legend">
+        <span>Difficoltà sciistica, scala italiana <b>indicativa</b> ricavata da quella di Camptocamp (tra parentesi: Toponeige, da 1.1 a 5.6, oppure Labande, da S1 a S7):</span>
+        <span><i class="mt-diff d1" style="width:auto;min-width:0">MS</i> medio sciatore (fino a 2.2, S1–S2)</span>
+        <span><i class="mt-diff d2" style="width:auto;min-width:0">BS</i> buono sciatore (2.3–3.2, S3)</span>
+        <span><i class="mt-diff d3" style="width:auto;min-width:0">OS</i> ottimo sciatore (da 3.3, da S4)</span>
+        <span>A = alpinistica (attrezzatura da ghiacciaio o difficoltà globale da AD in su)</span>
+      </div>
+      <div class="mt-wrap">
+        <table class="mt-table" data-ordine="gite">
+          <thead>
+            <tr>
+              <th data-field="nome">Gita</th>
+              <th data-field="regione">Regione</th>
+              <th data-field="qpart">Quota partenza (m)</th>
+              <th data-field="qmax">Quota massima (m)</th>
+              <th data-field="disl">Dislivello (m)</th>
+              <th data-field="espo" class="mt-sx">Esposizione</th>
+              <th data-field="livello">Difficoltà sciistica</th>
+              <th data-field="partenza" class="mt-sx">Partenza</th>
+            </tr>
+          </thead>
+          <tbody data-draw="gite"></tbody>
+        </table>
+      </div>
+      <p class="mt-foot">Gite: itinerari di <a href="https://www.camptocamp.org" target="_blank" rel="noopener noreferrer">camptocamp.org</a>, contenuto collaborativo con licenza <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>: gli autori di ogni itinerario sono nella cronologia della sua pagina. Questo elenco (data/gite.json) è distribuito con la stessa licenza. Quota partenza = quota più bassa dell'itinerario; dislivello = metri in salita. Le gite senza partenza indicata su Camptocamp non hanno il segnaposto sulla mappa. Le informazioni possono essere incomplete o superate: verifica sempre la descrizione, il bollettino valanghe e le condizioni sul posto.</p>
+    </div>
+  </section>
+
+  <p class="mt-foot" id="nota-neve">Neve al suolo misurata dalla stazione. Neve ultime 24h e 72h sono stime: la variazione della neve al suolo rispetto alle 08:00 di 1 e 3 giorni prima, che con l'assestamento del manto tende a sottostimare la neve caduta. Raffica vento e temperatura minima e massima oggi: il valore del giorno della lettura, con i dati fino all'ultima ora letta. Ultime 72h: quel giorno più i due precedenti, come per la neve. Le raffiche ARPA sono in m/s: qui sono convertite in km/h (× 3,6) e arrotondate, e compaiono come na dove la stazione non ha l'anemometro. Per la Valle d'Aosta la colonna raffica riporta il vento massimo orario, l'unico dato di vento del foglio, che di solito è più basso della raffica. Valore sospetto: lettura non validata o neve al suolo che scende di almeno 10 cm nella giornata. na = misura non disponibile.</p>
 </div>
 
 <script>
@@ -444,6 +494,33 @@
   dash.loader('riepilogo_lombardia', {
     description: 'Il tab Riepilogo del foglio Lombardia come righe: la prima riga dà i nomi delle colonne, i numeri da testo a numero.',
     fn: righeRiepilogo,
+  });
+
+  // Gite di scialpinismo (Camptocamp): data/gite.json ha la stessa forma dei riepiloghi,
+  // {values: [intestazione, gita, gita, ...]}, e le colonne si leggono per posizione (vedi neve/gite.py).
+  const ESPOSIZIONI = { N: 'N', NE: 'NE', E: 'E', SE: 'SE', S: 'S', SW: 'SO', W: 'O', NW: 'NO' };   // da inglese a italiano
+  // Per ordinare insieme le due scale di Camptocamp, la Labande (S1...S7) diventa un numero "come la Toponeige"
+  const LABANDE_NUM = { S1: 1.5, S2: 2.0, S3: 2.7, S4: 3.3, S5: 4.1, S6: 5.0, S7: 5.5 };
+  dash.loader('gite', {
+    description: 'Le gite di scialpinismo di Camptocamp come righe: nome, quote, dislivello, esposizione, difficoltà e partenza.',
+    fn: ({ answer }) => {
+      const a = typeof answer === 'string' ? JSON.parse(answer) : answer;
+      const num = (x) => (x === '' || x === null || x === undefined) ? null : Number(x);
+      const rows = a.values.slice(1).map((r) => ({
+        id: r[0], nome: r[1], regione: r[2], provincia: r[3],
+        qpart: num(r[4]), qmax: num(r[5]), disl: num(r[6]),
+        espo: String(r[7] || '').split(',').filter(Boolean).map((e) => ESPOSIZIONI[e] || e).join(', '),
+        topo: num(r[8]), diff: r[9] || '', globale: r[10] || '',
+        lat: num(r[11]), lon: num(r[12]), partenza: r[13] || '',
+        labande: r[17] || '',
+      })).map((g) => ({
+        ...g,
+        // livello: il numero usato per ordinare e colorare; scala: il valore originale mostrato tra parentesi
+        livello: g.topo !== null ? g.topo : (LABANDE_NUM[g.labande] ?? null),
+        scala: g.topo !== null ? g.topo.toFixed(1) : g.labande,
+      }));
+      return { columns: ['id', 'nome', 'regione', 'provincia', 'qpart', 'qmax', 'disl', 'espo', 'topo', 'diff', 'globale', 'lat', 'lon', 'partenza', 'labande', 'livello', 'scala'], rows };
+    },
   });
 
   dash.loader('riepilogo_vda', {
@@ -539,7 +616,7 @@
   const URL_GRAFICO = (codice) => 'https://rischinaturali.arpa.piemonte.it/rischi_naturali/snippets_arpa_graphs/dettaglio_stazione/?id=' + encodeURIComponent(codice) + '&param=nivo';
   window.mtRegione = '';
   window.mtVuote = false;
-  const ridisegna = () => ['righe', 'mappa'].forEach((n) => dash.draw(n));
+  const ridisegna = () => ['righe', 'mappa', 'gite'].forEach((n) => dash.draw(n));
   dash.draw('soglia-neve', (el) => { el.textContent = String(SOGLIA_NEVE_24H_CM); });
   dash.draw('soglia', (el) => { el.textContent = String(SOGLIA_VENTO_KMH); });
   const fmtCm = (v) => (v === null || v === undefined || Number.isNaN(v)) ? NA : String(v);
@@ -560,6 +637,15 @@
     ridisegna();
   }));
   window.mtFiltra = filtra;
+  // Filtro delle gite: regione e ricerca nel nome della gita o della partenza (la quota della stazione non conta)
+  const filtraGite = (rows) => {
+    const q = cerca();
+    return rows.filter((r) => (!window.mtRegione || r.regione === window.mtRegione)
+      && (!q || (r.nome + ' ' + r.partenza).toLowerCase().includes(q)));
+  };
+  window.mtFiltraGite = filtraGite;
+  window.mtMostraGite = false;   // segnaposto delle partenze sulla mappa: spenti all'inizio
+  document.querySelectorAll('.mt-mostra-gite').forEach((c) => c.addEventListener('change', () => { window.mtMostraGite = c.checked; dash.draw('mappa'); }));
   window.mtLinkCam = (r) => linkCam(r);
   document.querySelectorAll('.mt-cerca').forEach((el) => el.addEventListener('input', ridisegna));
   document.querySelectorAll('.mt-vuote').forEach((c) => c.addEventListener('change', () => { window.mtVuote = c.checked; dash.draw('mappa'); }));
@@ -586,11 +672,16 @@
     document.querySelectorAll('.mt-page').forEach((s) => { s.hidden = s.id !== id; });
     document.querySelectorAll('.mt-tab').forEach((t) => { const on = t.dataset.tab === id; t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
     if (link) dash.setLink(id);
-    ['mappa', 'righe'].forEach((n) => dash.draw(n));
+    // Nella tab Gite il filtro "quota della stazione" e la nota sulla neve non servono
+    const q = document.querySelector('.mt-chips[aria-label="Quota della stazione"]');
+    if (q) q.style.display = id === 'gite' ? 'none' : '';
+    const nota = document.getElementById('nota-neve');
+    if (nota) nota.hidden = id === 'gite';
+    ['mappa', 'righe', 'gite'].forEach((n) => dash.draw(n));
   };
   document.querySelectorAll('.mt-tab').forEach((t) => t.addEventListener('click', () => apri(t.dataset.tab, true)));
   const iniziale = location.hash.slice(1);
-  if (['mappa', 'tabella'].includes(iniziale)) apri(iniziale, false);
+  if (['mappa', 'tabella', 'gite'].includes(iniziale)) apri(iniziale, false);
 
   dash.draw('primo', (el) => { el.textContent = ready() ? dash.data('primo_valido').data[0].localita : '—'; });
   dash.draw('primo72', (el) => { el.textContent = ready() ? fmtCm(dash.data('primo_valido').data[0].h72) : '—'; });
@@ -659,10 +750,13 @@
   // campo = il data-field della colonna; verso -1 = dal più alto al più basso (o dalla Z alla A),
   // verso 1 = dal più basso al più alto (o dalla A alla Z). Di base: neve ultime 72h, dal più alto.
   window.mtOrdine = { campo: 'h72', verso: -1 };
-  const COLONNE_TESTO = ['localita', 'regione'];
+  // La tabella delle gite ha il suo ordine, indipendente: di base per nome, dalla A alla Z
+  window.mtOrdineGite = { campo: 'nome', verso: 1 };
+  const ordineDi = (tabella) => tabella.dataset.ordine === 'gite' ? 'mtOrdineGite' : 'mtOrdine';
+  const COLONNE_TESTO = ['localita', 'regione', 'nome', 'espo', 'partenza'];
   const vuoto = (v) => v === null || v === undefined || v === '';
-  const ordina = (rows) => {
-    const { campo, verso } = window.mtOrdine;
+  const ordina = (rows, ordine = window.mtOrdine) => {
+    const { campo, verso } = ordine;
     // .slice() fa una copia: così non si cambia l'ordine della classifica usata da mappa e riquadri.
     // L'ordinamento di JavaScript è "stabile": a parità di valore resta l'ordine per neve 72h.
     return rows.slice().sort((a, b) => {
@@ -674,9 +768,10 @@
   // Accende il pulsante scelto ed evidenzia la sua colonna
   const segnaOrdine = () => {
     document.querySelectorAll('.mt-table th[data-field]').forEach((th) => {
-      th.classList.toggle('mt-key', th.dataset.field === window.mtOrdine.campo);
+      const ordine = window[ordineDi(th.closest('table'))];
+      th.classList.toggle('mt-key', th.dataset.field === ordine.campo);
       th.querySelectorAll('.mt-ord button').forEach((b) => {
-        const on = th.dataset.field === window.mtOrdine.campo && Number(b.dataset.verso) === window.mtOrdine.verso;
+        const on = th.dataset.field === ordine.campo && Number(b.dataset.verso) === ordine.verso;
         b.classList.toggle('on', on);
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
@@ -699,7 +794,12 @@
       b.textContent = simbolo;
       b.title = 'Ordina ' + spiegazione;                    // suggerimento al passaggio del mouse
       b.setAttribute('aria-label', 'Ordina per ' + nome + ' ' + spiegazione);
-      b.addEventListener('click', () => { window.mtOrdine = { campo, verso }; segnaOrdine(); dash.draw('righe'); });
+      b.addEventListener('click', () => {
+        const tabella = th.closest('table');
+        window[ordineDi(tabella)] = { campo, verso };
+        segnaOrdine();
+        dash.draw(tabella.querySelector('tbody').dataset.draw);   // ridisegna solo questa tabella
+      });
       box.append(b);
     });
     th.append(box);
@@ -757,6 +857,53 @@
     }));
   });
 
+  // ---------------- Tabella delle gite
+  const linkEsterno = (href, testo, cls) => {
+    const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.textContent = testo; if (cls) a.className = cls; return a;
+  };
+  window.mtLinkEsterno = linkEsterno;
+  // Link a Google Maps sul punto di partenza (solo un link: la pagina non carica niente da Google)
+  window.mtLinkMaps = (r) => 'https://www.google.com/maps/search/?api=1&query=' + r.lat + ',' + r.lon;
+  window.mtLinkGita = (r) => 'https://www.camptocamp.org/routes/' + Number(r.id);
+  window.mtClasseDiff = (r) => r.diff.startsWith('MS') ? 'd1' : r.diff.startsWith('BS') ? 'd2' : r.diff.startsWith('OS') ? 'd3' : '';
+  dash.draw('conta-gite', (el) => {
+    const g = dash.data('gite');
+    el.textContent = g.status === 'ok' ? filtraGite(g.data).length.toLocaleString('it-IT') : '—';
+  });
+  dash.draw('gite', (tbody) => {
+    const g = dash.data('gite');
+    dash.draw('conta-gite');
+    if (g.status !== 'ok') { tbody.replaceChildren(); return; }
+    // Si disegna solo se la tab è aperta: sono quasi 3.000 righe
+    if (document.getElementById('gite').hidden) return;
+    const rows = ordina(filtraGite(g.data), window.mtOrdineGite);
+    tbody.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; td.className = text === NA ? 'mt-na' : (cls || ''); return td; };
+      const nome = document.createElement('td');
+      nome.append(linkEsterno(window.mtLinkGita(r), r.nome, 'mt-link'));
+      const reg = document.createElement('td');
+      const rs = document.createElement('span'); rs.className = 'mt-reg'; rs.textContent = r.regione;
+      const pr = document.createElement('span'); pr.className = 'mt-prov'; pr.textContent = r.provincia !== r.regione ? r.provincia : '';
+      reg.append(rs, pr);
+      const diff = document.createElement('td');
+      if (!r.diff) { diff.textContent = NA; diff.className = 'mt-na'; }
+      else {
+        const s = document.createElement('span'); s.className = 'mt-diff ' + window.mtClasseDiff(r);
+        const t = document.createElement('small'); t.textContent = ' (' + r.scala + ')';
+        s.append(r.diff, t);
+        if (r.globale) s.title = 'Difficoltà globale ' + r.globale;
+        diff.append(s);
+      }
+      const part = document.createElement('td'); part.className = 'mt-sx';
+      if (r.lat === null) { part.textContent = 'non indicata'; part.classList.add('mt-na'); }
+      else part.append(linkEsterno(window.mtLinkMaps(r), r.partenza || 'Google Maps', 'mt-link'));
+      tr.append(nome, reg, cell(fmtCm(r.qpart)), cell(fmtCm(r.qmax)), cell(fmtCm(r.disl)), cell(r.espo || NA, 'mt-sx'), diff, part);
+      return tr;
+    }));
+  });
+
   dash.draw('errore', (el) => {
     const s = dash.data('classifica').status;
     if (s === 'error') {
@@ -767,7 +914,7 @@
     }
   });
 </script>
-<script src="mappa.js"></script>
+<script src="mappa.js?v=2026-12-07"></script>
 
 </div>
 <script>dash._avvia();</script>

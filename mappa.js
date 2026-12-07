@@ -37,10 +37,11 @@
       const sole = svg.append('g').attr('pointer-events', 'none');   // il sole non ha riquadro: il mouse passa sotto
       const vento = svg.append('g');
       const lbl = svg.append('g').attr('pointer-events', 'none');
+      const gite = svg.append('g');   // segnaposto delle partenze delle gite: sotto le stazioni
       const pts = svg.append('g');
       const tip = d3.select(box).append('div').attr('class', 'mt-tip').style('display', 'none');
       const zoomBox = d3.select(box).append('div').attr('class', 'mt-zoom');
-      const made = { svg, base, zone, sole, vento, lbl, pts, tip, t: d3.zoomIdentity, fisso: null };
+      const made = { svg, base, zone, sole, vento, lbl, gite, pts, tip, t: d3.zoomIdentity, fisso: null };
       made.chiudi = () => { made.fisso = null; tip.classed('mt-fisso', false).style('display', 'none'); };
       const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', (ev) => { made.t = ev.transform; if (made.place) made.place(); made.chiudi(); });
       made.zoom = zoom;
@@ -48,7 +49,7 @@
       zoomBox.append('button').attr('type', 'button').attr('aria-label', 'Ingrandisci').text('+').on('click', () => svg.transition().duration(250).call(zoom.scaleBy, 1.8));
       zoomBox.append('button').attr('type', 'button').attr('aria-label', 'Riduci').text('−').on('click', () => svg.transition().duration(250).call(zoom.scaleBy, 1 / 1.8));
       zoomBox.append('button').attr('type', 'button').attr('aria-label', 'Vista intera').text('⤢').on('click', () => svg.transition().duration(300).call(zoom.transform, d3.zoomIdentity));
-      svg.on('click.tip', (ev) => { if (!ev.target.closest || !ev.target.closest('g.mt-st, g.mt-ven')) made.chiudi(); });
+      svg.on('click.tip', (ev) => { if (!ev.target.closest || !ev.target.closest('g.mt-st, g.mt-ven, g.mt-gita')) made.chiudi(); });
       return made;
     },
     update: (box, m) => {
@@ -56,7 +57,7 @@
       const b = dash.data('basemap');
       box.querySelectorAll('.mt-failed').forEach((e) => e.remove());
       if (g.status === 'error' || b.status === 'error') {
-        m.base.selectAll('*').remove(); m.zone.selectAll('*').remove(); m.sole.selectAll('*').remove(); m.vento.selectAll('*').remove(); m.pts.selectAll('*').remove(); m.lbl.selectAll('*').remove();
+        m.base.selectAll('*').remove(); m.zone.selectAll('*').remove(); m.sole.selectAll('*').remove(); m.vento.selectAll('*').remove(); m.gite.selectAll('*').remove(); m.pts.selectAll('*').remove(); m.lbl.selectAll('*').remove();
         const f = document.createElement('div'); f.className = 'mt-failed'; f.textContent = 'Failed to load'; box.append(f);
         return;
       }
@@ -321,6 +322,59 @@
         const on = Number(b.dataset.quota) === quota; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
 
+      // ---------------- Partenze delle gite di scialpinismo (Camptocamp)
+      // Più gite partono spesso dallo stesso parcheggio: un solo segnaposto per punto di partenza,
+      // e nel riquadro l'elenco delle gite che partono da lì.
+      const gd = dash.data('gite');
+      const perPunto = new Map();
+      if (window.mtMostraGite && gd.status === 'ok') {
+        window.mtFiltraGite(gd.data).filter((r) => r.lat !== null).forEach((r) => {
+          const chiave = r.lat.toFixed(4) + ',' + r.lon.toFixed(4);
+          if (!perPunto.has(chiave)) perPunto.set(chiave, { chiave, lat: r.lat, lon: r.lon, partenza: r.partenza, gite: [], xy: proj([r.lon, r.lat]) });
+          perPunto.get(chiave).gite.push(r);
+        });
+      }
+      const punti = [...perPunto.values()].sort((a, z) => z.lat - a.lat);   // da nord a sud: quelli più a sud stanno sopra
+      const MAX_ELENCO = 12;   // oltre, il riquadro diventerebbe troppo lungo
+      const showGita = (ev, p, fisso) => {
+        if (m.fisso && !fisso) return;
+        const t = m.tip; t.style('display', null).classed('mt-fisso', !!fisso).html('');
+        m.fisso = fisso ? 'gita ' + p.chiave : null;
+        if (fisso) t.append('button').attr('type', 'button').attr('class', 'mt-chiudi').attr('aria-label', 'Chiudi').text('×').on('click', (e) => { e.stopPropagation(); m.chiudi(); });
+        t.append('div').attr('class', 'mt-t1').text('Partenza: ' + (p.partenza || 'senza nome'));
+        t.append('div').attr('class', 'mt-t2').text(p.gite.length === 1 ? '1 gita di scialpinismo' : p.gite.length + ' gite di scialpinismo');
+        const ul = t.append('ul').attr('class', 'mt-elenco');
+        p.gite.slice().sort((a, z) => (a.disl ?? 0) - (z.disl ?? 0)).slice(0, MAX_ELENCO).forEach((r) => {
+          const li = ul.append('li');
+          const dati = [r.disl !== null ? r.disl + ' m' : null, r.espo || null, r.diff || null].filter(Boolean).join(' · ');
+          // da fissato il nome diventa un link alla pagina della gita su Camptocamp
+          if (fisso) li.node().append(window.mtLinkEsterno(window.mtLinkGita(r), r.nome));
+          else li.append('span').text(r.nome);
+          if (dati) li.append('span').attr('class', 'mt-t2').text(' — ' + dati);
+        });
+        if (p.gite.length > MAX_ELENCO) t.append('div').attr('class', 'mt-t2').text('…e altre ' + (p.gite.length - MAX_ELENCO) + ': cercale nella tab Gite.');
+        if (fisso) {
+          const a = t.node().appendChild(window.mtLinkEsterno(window.mtLinkMaps(p), 'Apri la partenza in Google Maps', 'mt-cam'));
+          a.addEventListener('click', (e) => e.stopPropagation());
+          t.selectAll('ul a').on('click', (e) => e.stopPropagation());
+        } else {
+          t.append('div').attr('class', 'mt-t2').style('margin', '4px 0 0').text('Tocca il segnaposto per i link');
+        }
+        posiziona(ev, t);
+      };
+      const gp = m.gite.selectAll('g.mt-gita').data(punti, (p) => p.chiave).join((e) => {
+        const gg = e.append('g').attr('class', 'mt-gita').style('cursor', 'pointer');
+        // Segnaposto a goccia: la punta in basso (0,0) è il punto di partenza
+        gg.append('path').attr('d', 'M0,0C-1.5,-3.5 -5,-6 -5,-9.5A5,5 0 1 1 5,-9.5C5,-6 1.5,-3.5 0,0Z')
+          .attr('fill', '#1d7a46').attr('stroke', '#fff').attr('stroke-width', 1.3);
+        gg.append('circle').attr('cy', -9.5).attr('r', 1.8).attr('fill', '#fff').attr('pointer-events', 'none');
+        return gg;
+      });
+      gp.order();
+      gp.on('mouseenter', (ev, p) => showGita(ev, p, false)).on('mousemove', (ev, p) => showGita(ev, p, false))
+        .on('mouseleave', () => { if (!m.fisso) m.tip.style('display', 'none'); })
+        .on('click', (ev, p) => { ev.stopPropagation(); if (m.fisso === 'gita ' + p.chiave) m.chiudi(); else { m.fisso = null; showGita(ev, p, true); } });
+
       const st = m.pts.selectAll('g.mt-st').data(dati, (r) => r.chiave).join((e) => {
         const gg = e.append('g').attr('class', 'mt-st').style('cursor', 'pointer');
         gg.append('circle');
@@ -363,6 +417,7 @@
         lg.attr('transform', (r) => `translate(${t.apply(r.xy)})`);
         lg.select('text').attr('display', t.k >= 1.8 ? null : 'none');
         st.attr('transform', (r) => `translate(${t.apply(r.xy0)})`);
+        gp.attr('transform', (p) => `translate(${t.apply(p.xy)})`);   // i segnaposto si spostano ma non si ingrandiscono
       };
       m.place();
     },
