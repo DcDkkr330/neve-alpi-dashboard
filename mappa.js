@@ -170,6 +170,7 @@
         t.append('div').attr('class', 'mt-t2').text(r.regione + ' · ' + fmt(r.quota, ' m') + (r.data ? ' · ' + dataIt(r.data) : ''));
         const riga = (a, v) => { const d = t.append('div').attr('class', 'mt-row'); d.append('span').text(a); d.append('b').text(v); };
         riga('Neve ultime 72h', segno(r.h72));
+        riga('Neve 72h stimata a 2500 m', r.h2500 === null || r.h2500 === undefined ? '—' : r.h2500 + ' cm');   // "—" = niente stima   // stima, calcolata in index.html (stima2500)
         riga('Neve ultime 24h', segno(r.h24));
         riga('Neve al suolo', fmt(r.hs, ' cm'));
         if (r.raffica_kmh !== null || r.raffica72_kmh !== null) {

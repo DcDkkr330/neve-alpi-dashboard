@@ -86,6 +86,7 @@
   .mt-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-lg); margin: 0 0 var(--cds-gap-md); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
   .mt-legend span { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); }
   .mt-filtri-gite { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-lg); margin: 0 0 var(--cds-gap-md); }
+  .mt-stima { font-style: italic; color: var(--color-fg-muted); }   /* la stima si distingue dai dati misurati */
   .mt-legend i { display: inline-block; width: 1.1rem; height: .7rem; border-radius: 999px; }
   .mt-wrap { overflow: auto; max-height: 72vh; }
   .mt-table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; min-width: 52rem; }
@@ -432,6 +433,7 @@
               <th data-field="hs">Neve al suolo (cm)</th>
               <th data-field="h24">Neve ultime 24h (cm)</th>
               <th data-field="h72" class="mt-key">Neve ultime 72h (cm)</th>
+              <th data-field="h2500" title="Stima: la neve 72h della stazione riportata a 2500 m con le stazioni vicine">Neve 72h stimata a 2500 m (cm)</th>
               <th data-field="raffica_kmh">Raffica vento (km/h)</th>
               <th data-field="raffica72_kmh">Raffica vento max ultime 72h (km/h)</th>
               <th data-field="tmin">Temperatura minima oggi (°C)</th>
@@ -506,7 +508,7 @@
     </div>
   </section>
 
-  <p class="mt-foot" id="nota-neve">Neve al suolo misurata dalla stazione. Neve ultime 24h e 72h sono stime: la variazione della neve al suolo rispetto alle 08:00 di 1 e 3 giorni prima, che con l'assestamento del manto tende a sottostimare la neve caduta. Raffica vento e temperatura minima e massima oggi: il valore del giorno della lettura, con i dati fino all'ultima ora letta. Ultime 72h: quel giorno più i due precedenti, come per la neve. Le raffiche ARPA sono in m/s: qui sono convertite in km/h (× 3,6) e arrotondate, e compaiono come na dove la stazione non ha l'anemometro. Per la Valle d'Aosta la colonna raffica riporta il vento massimo orario, l'unico dato di vento del foglio, che di solito è più basso della raffica. Valore sospetto: lettura non validata o neve al suolo che scende di almeno 10 cm nella giornata. na = misura non disponibile.</p>
+  <p class="mt-foot" id="nota-neve">Neve al suolo misurata dalla stazione. Neve ultime 24h e 72h sono stime: la variazione della neve al suolo rispetto alle 08:00 di 1 e 3 giorni prima, che con l'assestamento del manto tende a sottostimare la neve caduta. Raffica vento e temperatura minima e massima oggi: il valore del giorno della lettura, con i dati fino all'ultima ora letta. Ultime 72h: quel giorno più i due precedenti, come per la neve. Le raffiche ARPA sono in m/s: qui sono convertite in km/h (× 3,6) e arrotondate, e compaiono come na dove la stazione non ha l'anemometro. Per la Valle d'Aosta la colonna raffica riporta il vento massimo orario, l'unico dato di vento del foglio, che di solito è più basso della raffica. Valore sospetto: lettura non validata o neve al suolo che scende di almeno 10 cm nella giornata. Neve 72h stimata a 2500 m: una stima, non una misura. È la neve 72h della stazione riportata a 2500 m con l'aumento della neve con la quota calcolato sulle stazioni entro 30 km (almeno 4 stazioni con 400 m di dislivello). "—" = nessuna stima: entro 30 km non c'è stata una nevicata (nessuna stazione con almeno 10 cm in 72 ore), le stazioni vicine sono troppo poche, oppure la neve della stazione è sospetta o non misurata. Vento ed esposizione fanno variare la neve anche tra stazioni vicine: considerala un ordine di grandezza. na = misura non disponibile.</p>
 </div>
 
 <script>
@@ -592,6 +594,48 @@
       .sort((a, b) => (b.h72 ?? -Infinity) - (a.h72 ?? -Infinity)); },
   });
 
+  // Neve stimata a 2500 m (analisi dell'8/12/2026 sulle nevicate di novembre, vedi docs/ACQUISIZIONE.md).
+  // Per ogni stazione si guardano le stazioni entro 30 km: se sono almeno 4 e coprono almeno 400 m di dislivello,
+  // la "retta" neve 72h / quota (regressione lineare) dice quanti cm in più cadono ogni 100 m in quella nevicata.
+  // Poi si "sposta" il valore della stazione a 2500 m:
+  //   neve a 2500 m = neve 72h della stazione + pendenza × (2500 − quota)
+  // Niente stima (null, nella pagina "—") se:
+  //   - entro 30 km non c'è stata una vera nevicata (nessuna stazione con almeno 10 cm in 72h): con pochi cm
+  //     sparsi (assestamenti, sensori) la retta non dice nulla;
+  //   - le stazioni vicine sono meno di 4 o coprono meno di 400 m di dislivello: la retta non si può calcolare.
+  // (Fino all'8/12/2026 in questi casi si usavano comunque la retta o +1 cm ogni 100 m: due stazioni con la stessa
+  //  neve davano stime diverse solo per il numero di vicine.)
+  // È una stima: vento ed esposizione fanno variare la neve tra stazioni vicine anche di 5-9 cm.
+  const STIMA = { quota: 2500, raggioKm: 30, minStazioni: 4, minDislivello: 400, minNevicata: 10, pendenzaMin: -2, pendenzaMax: 5 };
+  dash.calc('stima2500', {
+    inputs: ['classifica', 'coordinate'],
+    title: 'Località con neve stimata a 2500 m',
+    description: 'Le località della classifica con in più h2500: la neve ultime 72h riportata a 2500 m con la pendenza neve/quota delle stazioni entro 30 km; vuota se lì non c\'è stata una nevicata (nessuna stazione con 10 cm) o le vicine sono troppo poche.',
+    fn: (classifica, coordinate) => {
+      const pos = new Map(coordinate.map((c) => [c.regione + '|' + String(c.codice), c]));
+      // stazioni utili per la retta: neve 72h misurata e non sospetta, quota e posizione note
+      const utili = classifica.map((r) => ({ r, c: pos.get(r.regione + '|' + r.codice) }))
+        .filter(({ r, c }) => c && r.quota !== null && r.h72 !== null && r.h72 <= 150 && !r.dubbio_neve)
+        .map(({ r, c }) => ({ r, lat: Number(c.lat), lon: Number(c.lon), q: r.quota, v: Math.max(0, r.h72) }));
+      const km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 111 * Math.cos(a.lat * Math.PI / 180));
+      // pendenza della retta dei minimi quadrati, in cm ogni 100 m
+      const pendenza = (punti) => {
+        const mq = d3.mean(punti, (p) => p.q), mv = d3.mean(punti, (p) => p.v);
+        const sqq = d3.sum(punti, (p) => (p.q - mq) ** 2);
+        return d3.sum(punti, (p) => (p.q - mq) * (p.v - mv)) / sqq * 100;
+      };
+      const stime = new Map(utili.map((s) => {
+        const vicine = utili.filter((t) => km(s, t) <= STIMA.raggioKm);
+        const dislivello = d3.max(vicine, (t) => t.q) - d3.min(vicine, (t) => t.q);
+        const nevicata = d3.max(vicine, (t) => t.v) >= STIMA.minNevicata;   // almeno una stazione con 10 cm
+        if (!nevicata || vicine.length < STIMA.minStazioni || dislivello < STIMA.minDislivello) return [s.r, null];
+        const b = Math.min(STIMA.pendenzaMax, Math.max(STIMA.pendenzaMin, pendenza(vicine)));   // niente pendenze esagerate
+        return [s.r, Math.max(0, Math.round(s.v + b * (STIMA.quota - s.q) / 100))];
+      }));
+      return classifica.map((r) => ({ ...r, h2500: stime.get(r) ?? null }));
+    },
+  });
+
   dash.calc('primo_valido', {
     inputs: ['classifica'],
     title: 'Prima località con lettura validata',
@@ -626,7 +670,7 @@
   });
 
   dash.calc('mappa_stazioni', {
-    inputs: ['classifica', 'coordinate'],
+    inputs: ['stima2500', 'coordinate'],
     title: 'Stazioni con posizione e neve 72h',
     description: 'Le località della classifica unite alla loro posizione (per regione e codice), con la neve ultime 72h arrotondata e i cali portati a 0 per la mappa, e le raffiche (vento forte se oggi o nelle 72h superano la soglia).',
     fn: (classifica, coordinate) => {
@@ -637,7 +681,7 @@
           chiave: r.regione + '|' + r.codice, localita: r.localita, regione: r.regione, quota: r.quota, data: r.data,
           lat: c ? Number(c.lat) : null, lon: c ? Number(c.lon) : null, hs: r.hs, h24: r.h24, h72: r.h72,
           h72_mappa: r.h72 === null ? null : Math.max(0, Math.round(r.h72)), sospetto: r.dubbio_neve, webcam: r.webcam || '',
-          raffica_kmh: r.raffica_kmh, raffica72_kmh: r.raffica72_kmh,
+          raffica_kmh: r.raffica_kmh, raffica72_kmh: r.raffica72_kmh, h2500: r.h2500,
           tmin: r.tmin, tmin72: r.tmin72, tmax: r.tmax, tmax72: r.tmax72,   // temperature per il riquadro
           // vento forte: raffica di oggi o delle ultime 72h oltre la soglia della tabella (30 km/h)
           vento_forte: r.raffica_kmh > SOGLIA_VENTO_KMH || r.raffica72_kmh > SOGLIA_VENTO_KMH,
@@ -887,7 +931,7 @@
   segnaOrdine();
 
   dash.draw('righe', (tbody) => {
-    const g = dash.data('classifica');
+    const g = dash.data('stima2500');   // la classifica con in più la neve stimata a 2500 m
     if (g.status !== 'ok') { tbody.replaceChildren(); return; }
     const max = Math.max(1, ...g.data.map((r) => (r.h72 > 0 ? r.h72 : 0)));
     const rows = ordina(filtra(g.data));
@@ -925,6 +969,7 @@
       track.append(fill);
       const b = document.createElement('b'); b.textContent = fmtCm(r.h72); dubbio(b, r.dubbio_neve);
       wrap.append(track, b); td.append(wrap); tr.append(flag(td));
+      tr.append(cell(r.h2500 === null ? '—' : String(r.h2500), 'mt-stima'));   // neve stimata a 2500 m ("—" = niente stima)
       const vento = (v, motivo) => {
         if (v === null || v === undefined || !(v > SOGLIA_VENTO_KMH)) return dubbio(cell(fmtCm(v)), motivo);
         const [td2, s] = pill(String(v), 'mt-w3');
@@ -994,7 +1039,7 @@
     }
   });
 </script>
-<script src="mappa.js?v=2026-12-08d"></script>
+<script src="mappa.js?v=2026-12-08g"></script>
 
 </div>
 <script>dash._avvia();</script>
