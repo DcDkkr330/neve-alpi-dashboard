@@ -1,6 +1,7 @@
 (() => {
   const COLORI = [[0.5, '#eef2f6', '#4a5a6e'], [5, '#cfe6fb', '#0c4f8f'], [15, '#8cc6f5', '#08345f'], [30, '#3d93e6', '#ffffff'], [50, '#1b56c4', '#ffffff'], [Infinity, '#3b1d8f', '#ffffff']];
   const colore = (v) => COLORI.find((c) => v < c[0]);
+  const VERDE = ['#2f9e44', '#ffffff'];   // cerchio verde (tanta neve, poco vento): sfondo e numero
   const fmt = (v, u) => v === null || v === undefined ? 'na' : String(Math.round(v * 10) / 10).replace('.', ',') + (u || '');
   const segno = (v) => v === null || v === undefined ? 'na' : (v > 0 ? '+' : '') + fmt(v, ' cm');
   const dataIt = (d) => d ? String(d).split('-').reverse().join('/') : '';
@@ -462,13 +463,15 @@
       const ROSSO_VENTO = '#ff3b3b';   // lo stesso rosso delle raffiche nella tabella
       st.select('circle')
         .attr('r', (r) => r.vuota ? (r.vento_forte ? 4 : 3) : (r.h72_mappa >= 100 ? 12.5 : 10.5))
-        .attr('fill', (r) => r.vuota ? 'var(--cds-chart-muted)' : colore(r.h72_mappa)[1])
+        // riempimento: verde se la stazione ha tanta neve e poco vento (r.verde, calcolato in index.html),
+        // altrimenti il blu della neve 72h
+        .attr('fill', (r) => r.vuota ? 'var(--cds-chart-muted)' : r.verde ? VERDE[0] : colore(r.h72_mappa)[1])
         .attr('stroke', (r) => r.vento_forte ? ROSSO_VENTO : r.vuota ? 'none' : r.sospetto ? '#e0731a' : 'rgba(20,40,70,.45)')
         .attr('stroke-width', (r) => r.vento_forte ? 2.5 : r.sospetto ? 2 : 1)
         .attr('stroke-dasharray', (r) => r.sospetto ? '3 2' : null);
       st.select('text').text((r) => r.vuota ? '' : String(r.h72_mappa))
         .attr('font-size', (r) => r.h72_mappa >= 100 ? 10 : 11)
-        .attr('fill', (r) => r.vuota ? 'none' : colore(r.h72_mappa)[2]);
+        .attr('fill', (r) => r.vuota ? 'none' : r.verde ? VERDE[1] : colore(r.h72_mappa)[2]);
 
       m.place = () => {
         const t = m.t;

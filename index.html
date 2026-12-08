@@ -336,6 +336,7 @@
         <span><i class="mt-dub"></i>valore sospetto</span>
         <span><i class="mt-vforte"></i>raffica oltre <b data-draw="soglia">—</b> km/h (oggi o nelle 72h)</span>
         <span><i class="mt-none"></i>stazione senza misura</span>
+        <span><i style="background:#2f9e44"></i>neve 72h oltre <b data-draw="verde-neve">—</b> cm con raffiche sempre sotto <b data-draw="verde-vento">—</b> km/h</span>
       </div>
       <!-- Legenda delle fasce di quota: gli stessi colori di FASCE in mappa.js -->
       <div class="mt-legend">
@@ -640,6 +641,10 @@
           tmin: r.tmin, tmin72: r.tmin72, tmax: r.tmax, tmax72: r.tmax72,   // temperature per il riquadro
           // vento forte: raffica di oggi o delle ultime 72h oltre la soglia della tabella (30 km/h)
           vento_forte: r.raffica_kmh > SOGLIA_VENTO_KMH || r.raffica72_kmh > SOGLIA_VENTO_KMH,
+          // verde: tanta neve fresca (72h oltre 25 cm) e vento sempre debole (raffica max 72h sotto 20 km/h).
+          // Serve il dato del vento: senza anemometro (na) non si può dire, e un valore di neve sospetto non conta.
+          verde: r.h72 !== null && r.h72 > SOGLIA_VERDE_NEVE_CM && !r.dubbio_neve
+            && r.raffica72_kmh !== null && Math.max(r.raffica72_kmh, r.raffica_kmh ?? 0) < SOGLIA_VERDE_VENTO_KMH,
         };
       });
     },
@@ -650,6 +655,9 @@
 <script>
   const NA = 'na';
   const SOGLIA_VENTO_KMH = 30;
+  // Cerchio verde sulla mappa: neve ultime 72h oltre questi cm e raffica delle ultime 72h sempre sotto questi km/h
+  const SOGLIA_VERDE_NEVE_CM = 25;
+  const SOGLIA_VERDE_VENTO_KMH = 20;
   const SOGLIA_NEVE_24H_CM = 30;
   const NEVE_MEDIA_CM = 10;
   const URL_GRAFICO = (codice) => 'https://rischinaturali.arpa.piemonte.it/rischi_naturali/snippets_arpa_graphs/dettaglio_stazione/?id=' + encodeURIComponent(codice) + '&param=nivo';
@@ -658,6 +666,8 @@
   const ridisegna = () => ['righe', 'mappa', 'gite'].forEach((n) => dash.draw(n));
   dash.draw('soglia-neve', (el) => { el.textContent = String(SOGLIA_NEVE_24H_CM); });
   dash.draw('soglia', (el) => { el.textContent = String(SOGLIA_VENTO_KMH); });
+  dash.draw('verde-neve', (el) => { el.textContent = String(SOGLIA_VERDE_NEVE_CM); });
+  dash.draw('verde-vento', (el) => { el.textContent = String(SOGLIA_VERDE_VENTO_KMH); });
   const fmtCm = (v) => (v === null || v === undefined || Number.isNaN(v)) ? NA : String(v);
   const segno = (v) => (v === null || v === undefined) ? NA : (v > 0 ? '+' + v : String(v));
   const ready = () => dash.data('primo_valido').status === 'ok' && dash.data('primo_valido').data.length > 0;
@@ -984,7 +994,7 @@
     }
   });
 </script>
-<script src="mappa.js?v=2026-12-08c"></script>
+<script src="mappa.js?v=2026-12-08d"></script>
 
 </div>
 <script>dash._avvia();</script>
