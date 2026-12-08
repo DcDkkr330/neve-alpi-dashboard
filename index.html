@@ -14,7 +14,7 @@
      invece di usare la copia vecchia che tiene in memoria (cache). -->
 <link rel="stylesheet" href="tema.css?v=2026-12-07">
 <script src="d3.min.js"></script>
-<script src="dash-locale.js?v=2026-12-07"></script>
+<script src="dash-locale.js?v=2026-12-07b"></script>
 </head>
 <body>
 <div id="dash-root" lang="it">
@@ -337,6 +337,14 @@
         <span><i class="mt-vforte"></i>raffica oltre <b data-draw="soglia">—</b> km/h (oggi o nelle 72h)</span>
         <span><i class="mt-none"></i>stazione senza misura</span>
       </div>
+      <!-- Legenda delle fasce di quota: gli stessi colori di FASCE in mappa.js -->
+      <div class="mt-legend">
+        <span>Quota del terreno:</span>
+        <span><i style="background:#ece7dc"></i>500–1.000 m</span>
+        <span><i style="background:#ddd5c4"></i>1.000–2.000 m</span>
+        <span><i style="background:#c7bba5"></i>2.000–3.000 m</span>
+        <span><i style="background:#a99c86"></i>oltre 3.000 m</span>
+      </div>
       <label class="mt-opt"><input type="checkbox" class="mt-vuote"> Mostra anche le stazioni senza misura della neve</label>
       <label class="mt-opt"><input type="checkbox" class="mt-mostra-gite"> Mostra le partenze delle gite di scialpinismo <i class="mt-pin-ico" aria-hidden="true"></i></label>
       <!-- Cosa colorare sotto le stazioni: un layer alla volta, perché il giallo del sole
@@ -389,7 +397,7 @@
           <span class="mt-vdata"></span>
         </div>
       </div>
-      <p class="mt-foot">Posizione delle stazioni dalle anagrafiche ARPA Piemonte, ARPA Lombardia (dati.lombardia.it) e Centro Funzionale VdA. Confini e laghi: Natural Earth e openpolis.
+      <p class="mt-foot">Posizione delle stazioni dalle anagrafiche ARPA Piemonte, ARPA Lombardia (dati.lombardia.it) e Centro Funzionale VdA. Confini e laghi: Natural Earth e openpolis. Fasce di quota: modello del terreno Copernicus DEM GLO-90 (© DLR e Airbus, fornito dal programma Copernicus dell'Unione Europea) tramite Open-Meteo, su una griglia di circa 4 km: le valli strette non si vedono. Nomi di località, passi e vette: GeoNames (geonames.org, licenza CC BY 4.0); compaiono ingrandendo la mappa.
         Pericolo valanghe: bollettino AINEVA (bollettini.aineva.it, licenza CC BY), una volta al giorno verso le 17:00 per il giorno dopo; ogni zona ha il colore del grado più alto della giornata, il dettaglio per quota è nel riquadro della zona. Confini delle zone: EAWS. Il bollettino non sostituisce la valutazione sul posto.
         Aree di Sole: previsioni Open-Meteo (open-meteo.com, licenza CC BY 4.0) su una griglia di circa 20 km, aggiornate una volta al giorno; la percentuale di cielo sereno è 100 meno la copertura nuvolosa media dalle 9 alle 16.
         Gite: itinerari di <a href="https://www.camptocamp.org" target="_blank" rel="noopener noreferrer">camptocamp.org</a> (licenza <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>), un segnaposto per ogni punto di partenza.
@@ -973,7 +981,7 @@
     }
   });
 </script>
-<script src="mappa.js?v=2026-12-07"></script>
+<script src="mappa.js?v=2026-12-07b"></script>
 
 </div>
 <script>dash._avvia();</script>

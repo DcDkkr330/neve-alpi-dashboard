@@ -21,6 +21,7 @@
     sole:                { file: 'data/sole.json',                tipo: 'righe' },  // previsioni Open-Meteo
     vento:               { file: 'data/vento.json',               tipo: 'righe' },  // previsioni Open-Meteo
     gite:                { file: 'data/gite.json',                tipo: 'foglio' }, // itinerari Camptocamp
+    quote:               { file: 'data/quote.json',               tipo: 'righe' },  // quote del terreno (rilievo)
   };
 
   const stato = {};      // id -> {status, data, message}

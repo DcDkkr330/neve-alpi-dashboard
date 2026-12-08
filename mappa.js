@@ -14,6 +14,11 @@
   const oraIt = (iso) => new Date(iso).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' });
   const quotaIt = (q) => q === 'treeline' ? 'il limite del bosco' : 'i ' + q + ' m';
 
+  // Fasce di quota: [da quanti metri in su, colore]. Toni neutri (grigio-marrone) per non confondersi
+  // con i colori del pericolo valanghe e del sole. Sotto i 500 m resta il colore di sfondo.
+  // Gli stessi colori sono nella legenda in index.html.
+  const FASCE = [[500, '#ece7dc'], [1000, '#ddd5c4'], [2000, '#c7bba5'], [3000, '#a99c86']];
+
   // Vento: colore della freccia secondo la velocità media in km/h (fino a... escluso)
   const W_COLORI = [[10, '#8fb8de'], [20, '#2f7ed8'], [30, '#7b3fc4'], [50, '#d6336c'], [Infinity, '#7a0019']];
   const coloreVento = (v) => W_COLORI.find((c) => v < c[0])[1];
@@ -32,7 +37,9 @@
       pat.append('rect').attr('width', 6).attr('height', 6).attr('fill', '#ff0000');
       pat.append('path').attr('d', 'M0,0h3v3h-3zM3,3h3v3h-3z').attr('fill', '#000');
       // Gli strati si disegnano nell'ordine: sfondo, zone valanghe, aree di sole, nomi, stazioni (le stazioni restano sopra)
-      const base = svg.append('g');
+      const base = svg.append('g');                                   // stati
+      const rilievo = svg.append('g').attr('pointer-events', 'none');  // fasce di quota
+      const acque = svg.append('g').attr('pointer-events', 'none');    // laghi, fiumi e confini delle regioni
       const zone = svg.append('g');
       const sole = svg.append('g').attr('pointer-events', 'none');   // il sole non ha riquadro: il mouse passa sotto
       const vento = svg.append('g');
@@ -41,7 +48,7 @@
       const pts = svg.append('g');
       const tip = d3.select(box).append('div').attr('class', 'mt-tip').style('display', 'none');
       const zoomBox = d3.select(box).append('div').attr('class', 'mt-zoom');
-      const made = { svg, base, zone, sole, vento, lbl, gite, pts, tip, t: d3.zoomIdentity, fisso: null };
+      const made = { svg, base, rilievo, acque, zone, sole, vento, lbl, gite, pts, tip, t: d3.zoomIdentity, fisso: null };
       made.chiudi = () => { made.fisso = null; tip.classed('mt-fisso', false).style('display', 'none'); };
       const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', (ev) => { made.t = ev.transform; if (made.place) made.place(); made.chiudi(); });
       made.zoom = zoom;
@@ -57,7 +64,7 @@
       const b = dash.data('basemap');
       box.querySelectorAll('.mt-failed').forEach((e) => e.remove());
       if (g.status === 'error' || b.status === 'error') {
-        m.base.selectAll('*').remove(); m.zone.selectAll('*').remove(); m.sole.selectAll('*').remove(); m.vento.selectAll('*').remove(); m.gite.selectAll('*').remove(); m.pts.selectAll('*').remove(); m.lbl.selectAll('*').remove();
+        m.base.selectAll('*').remove(); m.rilievo.selectAll('*').remove(); m.acque.selectAll('*').remove(); m.zone.selectAll('*').remove(); m.sole.selectAll('*').remove(); m.vento.selectAll('*').remove(); m.gite.selectAll('*').remove(); m.pts.selectAll('*').remove(); m.lbl.selectAll('*').remove();
         const f = document.createElement('div'); f.className = 'mt-failed'; f.textContent = 'Failed to load'; box.append(f);
         return;
       }
@@ -82,22 +89,53 @@
         fiume: { fill: 'none', stroke: '#9cc0e0', sw: 0.8 },
         confine_regione: { fill: 'none', stroke: '#a7adb5', sw: 0.8, dash: '3 3' },
       };
-      const layers = ['stato', 'alpi', 'lago', 'fiume', 'confine_regione'].flatMap((s) => strato(s).map((r) => ({ ...r, st: STILI[s] })));
-      m.base.selectAll('path').data(layers).join('path')
+      // Con le fasce di quota la macchia grigia delle Alpi non serve più (coprirebbe i colori)
+      const qd = dash.data('quote');
+      const conQuote = qd.status === 'ok' && qd.data.length > 0;
+      const disegnaStrati = (gruppo, nomi) => gruppo.selectAll('path')
+        .data(nomi.flatMap((s) => strato(s).map((r) => ({ ...r, st: STILI[s] })))).join('path')
         .attr('d', (r) => path(r.g)).attr('fill', (r) => r.st.fill).attr('stroke', (r) => r.st.stroke)
         .attr('stroke-width', (r) => r.st.sw).attr('stroke-dasharray', (r) => r.st.dash || null)
         .attr('vector-effect', 'non-scaling-stroke').attr('stroke-linejoin', 'round');
+      disegnaStrati(m.base, conQuote ? ['stato'] : ['stato', 'alpi']);
+      disegnaStrati(m.acque, ['lago', 'fiume', 'confine_regione']);
 
-      const rif = [...strato('citta'), ...strato('vetta')].map((r) => ({ ...r, xy: proj(r.g.coordinates) }));
+      // ---------------- Fasce di quota (rilievo)
+      // Come per le Aree di Sole: d3.contours trasforma la griglia delle quote (data/quote.json)
+      // in aree "sopra i 500 m", "sopra i 1.000 m"... Le aree si calcolano una volta sola
+      // (le montagne non cambiano) e si tengono in m.fasce; a ogni disegno cambia solo la proiezione.
+      if (conQuote && !m.fasce) {
+        const r = qd.data[0];
+        const valori = r.quota.map((v) => v === null ? 0 : v);
+        const inGradi = (anello) => anello.map(([x, y]) => [r.lon0 + (x - 0.5) * r.passo, r.lat0 + (y - 0.5) * r.passo]);
+        m.fasce = d3.contours().size([r.nx, r.ny]).thresholds(FASCE.map((f) => f[0]))(valori).map((c) => ({
+          soglia: c.value,
+          g: giro({ type: 'MultiPolygon', coordinates: c.coordinates.map((poligono) => poligono.map(inGradi)) }),
+        }));
+      }
+      m.rilievo.selectAll('path').data(conQuote ? m.fasce : [], (a) => a.soglia).join('path')
+        .attr('d', (a) => path(a.g))
+        .attr('fill', (a) => FASCE.find((f) => f[0] === a.soglia)[1]);
+
+      // Nomi sulla mappa: città e vette principali sempre; località, passi e vette minori
+      // (quelli con il campo "zoom" in basemap_alpi.json) solo da quell'ingrandimento in su
+      const rif = [...strato('citta'), ...strato('vetta'), ...strato('localita'), ...strato('passo')].map((r) => ({ ...r, xy: proj(r.g.coordinates) }));
       const lg = m.lbl.selectAll('g.mt-rif').data(rif, (r) => r.strato + r.nome).join((e) => {
         const gg = e.append('g').attr('class', 'mt-rif');
         gg.append('path');
-        gg.append('text').attr('font-size', 11).attr('dy', '0.35em').attr('x', 7)
+        gg.append('text').attr('font-size', (r) => r.zoom ? 10 : 11).attr('dy', '0.35em').attr('x', 7)
           .attr('paint-order', 'stroke').attr('stroke', '#f6f4ef').attr('stroke-width', 3).attr('stroke-linejoin', 'round');
         return gg;
       });
-      lg.select('path').attr('d', (r) => r.strato === 'vetta' ? 'M0,-5L4.5,3.5L-4.5,3.5Z' : d3.symbol(d3.symbolSquare, 22)())
-        .attr('fill', (r) => r.strato === 'vetta' ? '#7a6a58' : '#5b6470');
+      // Simboli: triangolo = vetta (più piccolo per le minori), quadrato = città, pallino = località, rombo = passo
+      const SIMBOLI = {
+        vetta: (r) => r.zoom ? 'M0,-4L3.5,2.8L-3.5,2.8Z' : 'M0,-5L4.5,3.5L-4.5,3.5Z',
+        citta: () => d3.symbol(d3.symbolSquare, 22)(),
+        localita: () => d3.symbol(d3.symbolCircle, 14)(),
+        passo: () => d3.symbol(d3.symbolDiamond, 18)(),
+      };
+      lg.select('path').attr('d', (r) => SIMBOLI[r.strato](r))
+        .attr('fill', (r) => r.strato === 'vetta' ? '#7a6a58' : r.strato === 'passo' ? '#6b5b8a' : '#5b6470');
       lg.select('text').text((r) => r.nome).attr('fill', (r) => r.strato === 'vetta' ? '#7a6a58' : '#3f4752')
         .attr('font-style', (r) => r.strato === 'vetta' ? 'italic' : null);
 
@@ -401,6 +439,8 @@
       m.place = () => {
         const t = m.t;
         m.base.attr('transform', t.toString());
+        m.rilievo.attr('transform', t.toString());
+        m.acque.attr('transform', t.toString());
         m.zone.attr('transform', t.toString());
         m.sole.attr('transform', t.toString());
         fr.attr('transform', (f) => `translate(${t.apply(f.xy)})`);   // le frecce si spostano ma non si ingrandiscono
@@ -415,7 +455,8 @@
           fr.attr('display', (f) => f.gx % salto === 0 && f.gy % salto === 0 ? null : 'none');
         }
         lg.attr('transform', (r) => `translate(${t.apply(r.xy)})`);
-        lg.select('text').attr('display', t.k >= 1.8 ? null : 'none');
+        lg.attr('display', (r) => t.k >= (r.zoom || 1) ? null : 'none');   // località e passi: solo ingrandendo
+        lg.select('text').attr('display', (r) => t.k >= Math.max(1.8, r.zoom || 0) ? null : 'none');
         st.attr('transform', (r) => `translate(${t.apply(r.xy0)})`);
         gp.attr('transform', (p) => `translate(${t.apply(p.xy)})`);   // i segnaposto si spostano ma non si ingrandiscono
       };
