@@ -12,5 +12,22 @@
   {"regione": "Lombardia", "codice": "16", "localita": "Ghiacciaio dei Forni", "url": "https://www.rifugiobranca.it/webcam"},
   {"regione": "Lombardia", "codice": "848", "localita": "La Vallaccia", "url": "https://www.skylinewebcams.com/it/webcam/italia/lombardia/sondrio/trepalle-livigno.html"},
   {"regione": "Valle d'Aosta", "codice": "3060", "localita": "Rhêmes-Notre-Dame - Chaudanne", "url": "https://rhemesnd.panomax.com/"},
-  {"regione": "Valle d'Aosta", "codice": "1780", "localita": "Gressoney-la-Trinité - Diga Gabiet", "url": "https://monterosaski.eu/webcam/gabiet-webcam-360deg-20733"}
+  {"regione": "Valle d'Aosta", "codice": "1780", "localita": "Gressoney-la-Trinité - Diga Gabiet", "url": "https://monterosaski.eu/webcam/gabiet-webcam-360deg-20733"},
+  {"regione": "Lombardia", "codice": "835", "localita": "Oga S. Colombano", "url": "https://webcam.valtline.it/webcam-bormio-pista-stelvio"},
+  {"regione": "Lombardia", "codice": "1346", "localita": "Alpe Motta (Madesimo)", "url": "https://madesimo.panomax.com/"},
+  {"regione": "Lombardia", "codice": "836", "localita": "Aprica", "url": "https://aprica.panomax.com/baradello"},
+  {"regione": "Valle d'Aosta", "codice": "1700", "localita": "Valtournenche - Lago Goillet", "url": "https://cervinia.panomax.com/bec-carre"},
+  {"regione": "Valle d'Aosta", "codice": "3590", "localita": "Valtournenche - Breuil Cervinia", "url": "https://cervinia.panomax.com/matterhorn"},
+  {"regione": "Valle d'Aosta", "codice": "1080", "localita": "Chamois - Lac de Lou", "url": "https://chamois.panomax.com/"},
+  {"regione": "Valle d'Aosta", "codice": "1340", "localita": "La Thuile - La Grande Tête", "url": "https://lathuile.panomax.com/chazdura"},
+  {"regione": "Valle d'Aosta", "codice": "1360", "localita": "La Thuile - Villaret", "url": "https://lathuile.panomax.com/piccolosanbernardo"},
+  {"regione": "Valle d'Aosta", "codice": "1200", "localita": "Courmayeur - Mont de la Saxe", "url": "https://courmayeur-checrouit.panomax.com/"},
+  {"regione": "Piemonte", "codice": "001073901", "localita": "Ceresole Villa", "url": "https://ceresolereale.panomax.com/lago"},
+  {"regione": "Piemonte", "codice": "001073900", "localita": "Lago Agnel", "url": "https://ceresolereale.panomax.com/"},
+  {"regione": "Piemonte", "codice": "004155904", "localita": "Ormea - Stanti", "url": "https://pratonevoso.panomax.com/"},
+  {"regione": "Piemonte", "codice": "003067900", "localita": "Formazza", "url": "https://www.distrettolaghi.it/it/webcams/riale-centro-fondo-valle-formazza"},
+  {"regione": "Piemonte", "codice": "003155901", "localita": "Alpe Veglia", "url": "https://www.san-domenico.com/inverno/info-live/webcam/"},
+  {"regione": "Piemonte", "codice": "003086906", "localita": "Macugnaga Rifugio Zamboni", "url": "https://macugnaga-monterosa.com/contenuti/325814/webcam"},
+  {"regione": "Valle d'Aosta", "codice": "1120", "localita": "Champorcher - Rifugio Dondena", "url": "https://visitmonterosa.com/en/webcam/champorcher-webcam-21255"},
+  {"regione": "Lombardia", "codice": "27", "localita": "Alpe dell'Oro", "url": "https://www.meteoblue.com/it/tempo/webcams/chiareggio_italia_3178851"}
 ]
