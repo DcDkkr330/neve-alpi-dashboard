@@ -14,7 +14,7 @@
      invece di usare la copia vecchia che tiene in memoria (cache). -->
 <link rel="stylesheet" href="tema.css?v=2026-12-07">
 <script src="d3.min.js"></script>
-<script src="dash-locale.js?v=2026-12-07b"></script>
+<script src="dash-locale.js?v=2026-12-08"></script>
 </head>
 <body>
 <div id="dash-root" lang="it">
@@ -358,7 +358,7 @@
         <button type="button" class="mt-chip" data-strato="vento" aria-pressed="false">Vento</button>
         <button type="button" class="mt-chip" data-strato="" aria-pressed="false">Niente</button>
       </div>
-      <div class="mt-mapbox" data-draw="mappa" data-source="mappa_stazioni basemap valanghe zone_valanghe sole vento gite"></div>
+      <div class="mt-mapbox" data-draw="mappa" data-source="mappa_stazioni basemap valanghe zone_valanghe sole vento gite tempi_auto"></div>
       <!-- Legende e pulsanti dei giorni stanno SOTTO la mappa: hanno altezze diverse per ogni layer,
            e sopra la mappa la farebbero "saltare" su e giù cambiando layer -->
       <div class="mt-sotto">
@@ -405,7 +405,7 @@
       <p class="mt-foot">Posizione delle stazioni dalle anagrafiche ARPA Piemonte, ARPA Lombardia (dati.lombardia.it) e Centro Funzionale VdA. Confini e laghi: Natural Earth e openpolis. Fasce di quota: modello del terreno Copernicus DEM GLO-90 (© DLR e Airbus, fornito dal programma Copernicus dell'Unione Europea) tramite Open-Meteo, su una griglia di circa 4 km: le valli strette non si vedono. Nomi di località, passi e vette: GeoNames (geonames.org, licenza CC BY 4.0); compaiono ingrandendo la mappa.
         Pericolo valanghe: bollettino AINEVA (bollettini.aineva.it, licenza CC BY), una volta al giorno verso le 17:00 per il giorno dopo; ogni zona ha il colore del grado più alto della giornata, il dettaglio per quota è nel riquadro della zona. Confini delle zone: EAWS. Il bollettino non sostituisce la valutazione sul posto.
         Aree di Sole: previsioni Open-Meteo (open-meteo.com, licenza CC BY 4.0) su una griglia di circa 20 km, aggiornate una volta al giorno; si usano due previsioni delle ore 9-16: il tempo con il sole che arriva a terra e il cielo sereno (100 meno la copertura nuvolosa media, velature comprese). Pieno sole = sole almeno l'80% del tempo e sereno almeno il 70%; sole = sole almeno il 60% e sereno almeno il 50%; sole velato = sole almeno il 60% ma sereno sotto il 50%; sole a tratti = sole tra il 30% e il 59% del tempo; sotto il 30% nessun colore.
-        Gite: itinerari di <a href="https://www.camptocamp.org" target="_blank" rel="noopener noreferrer">camptocamp.org</a> (licenza <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>), un segnaposto per ogni punto di partenza.
+        Gite: itinerari di <a href="https://www.camptocamp.org" target="_blank" rel="noopener noreferrer">camptocamp.org</a> (licenza <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>), un segnaposto per ogni punto di partenza. Tempi in auto dal centro di Lissone e di Milano calcolati con <a href="https://project-osrm.org" target="_blank" rel="noopener noreferrer">OSRM</a> sulle strade di <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a> (ODbL), senza traffico.
         Vento: previsioni Open-Meteo (CC BY 4.0) su una griglia di circa 10 km (ingrandendo la mappa compaiono più frecce), solo per oggi e i 2 giorni successivi, vento medio dalle 9 alle 16 alla quota scelta, calcolato tra i livelli di pressione del modello; "al suolo" vuol dire a 10 m dal terreno del modello, che è più basso e liscio delle montagne vere.</p>
     </div>
   </section>
@@ -499,12 +499,14 @@
               <th data-field="espo" class="mt-sx">Esposizione</th>
               <th data-field="livello">Difficoltà sciistica</th>
               <th data-field="partenza" class="mt-sx">Partenza</th>
+              <th data-field="autoL">Auto da Lissone</th>
+              <th data-field="autoM">Auto da Milano</th>
             </tr>
           </thead>
           <tbody data-draw="gite"></tbody>
         </table>
       </div>
-      <p class="mt-foot">Gite: itinerari di <a href="https://www.camptocamp.org" target="_blank" rel="noopener noreferrer">camptocamp.org</a>, contenuto collaborativo con licenza <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>: gli autori di ogni itinerario sono nella cronologia della sua pagina. Questo elenco (data/gite.json) è distribuito con la stessa licenza. Quota partenza = quota più bassa dell'itinerario; dislivello = metri in salita. Le gite senza partenza indicata su Camptocamp non hanno il segnaposto sulla mappa. Le informazioni possono essere incomplete o superate: verifica sempre la descrizione, il bollettino valanghe e le condizioni sul posto.</p>
+      <p class="mt-foot">Gite: itinerari di <a href="https://www.camptocamp.org" target="_blank" rel="noopener noreferrer">camptocamp.org</a>, contenuto collaborativo con licenza <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>: gli autori di ogni itinerario sono nella cronologia della sua pagina. Questo elenco (data/gite.json) è distribuito con la stessa licenza. Quota partenza = quota più bassa dell'itinerario; dislivello = metri in salita. Le gite senza partenza indicata su Camptocamp non hanno il segnaposto sulla mappa né il tempo in auto. Tempi in auto dal centro di Lissone e di Milano calcolati con <a href="https://project-osrm.org" target="_blank" rel="noopener noreferrer">OSRM</a> sulle strade di <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a> (ODbL): senza traffico, e senza sapere quali strade sono chiuse d'inverno. Le informazioni possono essere incomplete o superate: verifica sempre la descrizione, il bollettino valanghe e le condizioni sul posto.</p>
     </div>
   </section>
 
@@ -991,6 +993,23 @@
   // Link a Google Maps sul punto di partenza (solo un link: la pagina non carica niente da Google)
   window.mtLinkMaps = (r) => 'https://www.google.com/maps/search/?api=1&query=' + r.lat + ',' + r.lon;
   window.mtLinkGita = (r) => 'https://www.camptocamp.org/routes/' + Number(r.id);
+  // Tempi in auto (data/tempi_auto.json, calcolati con strumenti/tempi_auto.py): una "mappa" id gita -> riga,
+  // così trovare il tempo di una gita è immediato anche con quasi 3.000 gite.
+  dash.calc('tempi_per_gita', {
+    inputs: ['tempi_auto'],
+    fn: (righe) => new Map(righe.map((t) => [t.id, t])),
+  });
+  // Restituisce {lissone, milano} in minuti, oppure null (file non caricato o gita senza partenza)
+  window.mtTempoAuto = (r) => {
+    const t = dash.data('tempi_per_gita');
+    return t.status === 'ok' ? (t.data.get(r.id) || null) : null;
+  };
+  // 164 -> "2 h 44", 45 -> "45 min"
+  window.mtFmtOre = (min) => {
+    if (min === null || min === undefined) return NA;
+    if (min < 60) return min + ' min';
+    return Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0');
+  };
   window.mtClasseDiff = (r) => r.diff.startsWith('MS') ? 'd1' : r.diff.startsWith('BS') ? 'd2' : r.diff.startsWith('OS') ? 'd3' : '';
   dash.draw('conta-gite', (el) => {
     const g = dash.data('gite');
@@ -1002,7 +1021,12 @@
     if (g.status !== 'ok') { tbody.replaceChildren(); return; }
     // Si disegna solo se la tab è aperta: sono quasi 3.000 righe
     if (document.getElementById('gite').hidden) return;
-    const rows = ordina(filtraGiteTabella(g.data), window.mtOrdineGite);
+    // Si aggiungono i minuti in auto a ogni gita (autoL = da Lissone, autoM = da Milano), così si può ordinare anche per tempo
+    const conTempi = filtraGiteTabella(g.data).map((r) => {
+      const t = window.mtTempoAuto(r);
+      return { ...r, autoL: t ? t.lissone : null, autoM: t ? t.milano : null };
+    });
+    const rows = ordina(conTempi, window.mtOrdineGite);
     tbody.replaceChildren(...rows.map((r) => {
       const tr = document.createElement('tr');
       const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; td.className = text === NA ? 'mt-na' : (cls || ''); return td; };
@@ -1024,7 +1048,7 @@
       const part = document.createElement('td'); part.className = 'mt-sx';
       if (r.lat === null) { part.textContent = 'non indicata'; part.classList.add('mt-na'); }
       else part.append(linkEsterno(window.mtLinkMaps(r), r.partenza || 'Google Maps', 'mt-link'));
-      tr.append(nome, reg, cell(fmtCm(r.qpart)), cell(fmtCm(r.qmax)), cell(fmtCm(r.disl)), cell(r.espo || NA, 'mt-sx'), diff, part);
+      tr.append(nome, reg, cell(fmtCm(r.qpart)), cell(fmtCm(r.qmax)), cell(fmtCm(r.disl)), cell(r.espo || NA, 'mt-sx'), diff, part, cell(window.mtFmtOre(r.autoL)), cell(window.mtFmtOre(r.autoM)));
       return tr;
     }));
   });
@@ -1039,7 +1063,7 @@
     }
   });
 </script>
-<script src="mappa.js?v=2026-12-08g"></script>
+<script src="mappa.js?v=2026-12-08h"></script>
 
 </div>
 <script>dash._avvia();</script>
