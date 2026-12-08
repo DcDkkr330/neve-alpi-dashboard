@@ -418,7 +418,8 @@
         t.append('div').attr('class', 'mt-t1').text('Partenza: ' + (p.partenza || 'senza nome'));
         // Tempo in auto: tutte le gite di questo punto partono dallo stesso posto, basta la prima
         const auto = window.mtTempoAuto(p.gite[0]);
-        if (auto) t.append('div').attr('class', 'mt-t2').text('In auto: ' + window.mtFmtOre(auto.lissone) + ' da Lissone · ' + window.mtFmtOre(auto.milano) + ' da Milano');
+        if (auto) t.append('div').attr('class', 'mt-t2').text('In auto: ' + window.mtFmtOre(auto.lissone) + ' da Lissone · ' + window.mtFmtOre(auto.milano) + ' da Milano · ' + window.mtFmtOre(auto.zurigo) + ' da Zurigo');
+        if (auto) t.append('div').attr('class', 'mt-t2').text('⚠️ Verificare chiusura strade');
         t.append('div').attr('class', 'mt-t2').text(p.gite.length === 1 ? '1 gita di scialpinismo' : p.gite.length + ' gite di scialpinismo');
         const ul = t.append('ul').attr('class', 'mt-elenco');
         p.gite.slice().sort((a, z) => (a.disl ?? 0) - (z.disl ?? 0)).slice(0, MAX_ELENCO).forEach((r) => {

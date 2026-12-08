@@ -85,6 +85,7 @@
   .mt-panel { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: calc(var(--cds-radius) * 2); padding: var(--cds-pad-lg); }
   .mt-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-lg); margin: 0 0 var(--cds-gap-md); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
   .mt-legend span { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); }
+  .mt-nota-auto { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); align-self: center; }   /* nota accanto al filtro del tempo in auto */
   .mt-filtri-gite { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-lg); margin: 0 0 var(--cds-gap-md); }
   .mt-stima { font-style: italic; color: var(--color-fg-muted); }   /* la stima si distingue dai dati misurati */
   .mt-legend i { display: inline-block; width: 1.1rem; height: .7rem; border-radius: 999px; }
@@ -405,7 +406,7 @@
       <p class="mt-foot">Posizione delle stazioni dalle anagrafiche ARPA Piemonte, ARPA Lombardia (dati.lombardia.it) e Centro Funzionale VdA. Confini e laghi: Natural Earth e openpolis. Fasce di quota: modello del terreno Copernicus DEM GLO-90 (© DLR e Airbus, fornito dal programma Copernicus dell'Unione Europea) tramite Open-Meteo, su una griglia di circa 4 km: le valli strette non si vedono. Nomi di località, passi e vette: GeoNames (geonames.org, licenza CC BY 4.0); compaiono ingrandendo la mappa.
         Pericolo valanghe: bollettino AINEVA (bollettini.aineva.it, licenza CC BY), una volta al giorno verso le 17:00 per il giorno dopo; ogni zona ha il colore del grado più alto della giornata, il dettaglio per quota è nel riquadro della zona. Confini delle zone: EAWS. Il bollettino non sostituisce la valutazione sul posto.
         Aree di Sole: previsioni Open-Meteo (open-meteo.com, licenza CC BY 4.0) su una griglia di circa 20 km, aggiornate una volta al giorno; si usano due previsioni delle ore 9-16: il tempo con il sole che arriva a terra e il cielo sereno (100 meno la copertura nuvolosa media, velature comprese). Pieno sole = sole almeno l'80% del tempo e sereno almeno il 70%; sole = sole almeno il 60% e sereno almeno il 50%; sole velato = sole almeno il 60% ma sereno sotto il 50%; sole a tratti = sole tra il 30% e il 59% del tempo; sotto il 30% nessun colore.
-        Gite: itinerari di <a href="https://www.camptocamp.org" target="_blank" rel="noopener noreferrer">camptocamp.org</a> (licenza <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>), un segnaposto per ogni punto di partenza. Tempi in auto dal centro di Lissone e di Milano calcolati con <a href="https://project-osrm.org" target="_blank" rel="noopener noreferrer">OSRM</a> sulle strade di <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a> (ODbL), senza traffico.
+        Gite: itinerari di <a href="https://www.camptocamp.org" target="_blank" rel="noopener noreferrer">camptocamp.org</a> (licenza <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>), un segnaposto per ogni punto di partenza. Tempi in auto dal centro di Lissone, Milano e Zurigo calcolati con <a href="https://project-osrm.org" target="_blank" rel="noopener noreferrer">OSRM</a> sulle strade di <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a> (ODbL), senza traffico.
         Vento: previsioni Open-Meteo (CC BY 4.0) su una griglia di circa 10 km (ingrandendo la mappa compaiono più frecce), solo per oggi e i 2 giorni successivi, vento medio dalle 9 alle 16 alla quota scelta, calcolato tra i livelli di pressione del modello; "al suolo" vuol dire a 10 m dal terreno del modello, che è più basso e liscio delle montagne vere.</p>
     </div>
   </section>
@@ -478,6 +479,22 @@
           <button type="button" class="mt-chip" data-gf="disl" data-v="1201-1500" aria-pressed="false">1201–1500 m</button>
           <button type="button" class="mt-chip" data-gf="disl" data-v="1501-99999" aria-pressed="false">oltre 1500 m</button>
         </div>
+        <!-- Tempo in auto: prima si sceglie la città di partenza, poi il tempo massimo (data-v in minuti) -->
+        <div class="mt-chips" role="group" aria-label="In auto da">
+          <span class="mt-lbl">In auto da</span>
+          <button type="button" class="mt-chip on" data-gf="citta" data-v="lissone" aria-pressed="true">Lissone</button>
+          <button type="button" class="mt-chip" data-gf="citta" data-v="milano" aria-pressed="false">Milano</button>
+          <button type="button" class="mt-chip" data-gf="citta" data-v="zurigo" aria-pressed="false">Zurigo</button>
+        </div>
+        <div class="mt-chips" role="group" aria-label="Tempo massimo in auto">
+          <span class="mt-lbl">Entro</span>
+          <button type="button" class="mt-chip" data-gf="auto" data-v="120" aria-pressed="false">2 h</button>
+          <button type="button" class="mt-chip" data-gf="auto" data-v="150" aria-pressed="false">2 h 30</button>
+          <button type="button" class="mt-chip" data-gf="auto" data-v="180" aria-pressed="false">3 h</button>
+          <button type="button" class="mt-chip" data-gf="auto" data-v="210" aria-pressed="false">3 h 30</button>
+          <button type="button" class="mt-chip on" data-gf="auto" data-v="" aria-pressed="true">Tutte</button>
+          <span class="mt-nota-auto">⚠️ Verificare chiusura strade</span>
+        </div>
         <div class="mt-chips" role="group" aria-label="Esposizione">
           <span class="mt-lbl">Esposizione</span>
           <button type="button" class="mt-chip on" data-gf="espo" data-v="" aria-pressed="true">Tutte</button>
@@ -501,12 +518,13 @@
               <th data-field="partenza" class="mt-sx">Partenza</th>
               <th data-field="autoL">Auto da Lissone</th>
               <th data-field="autoM">Auto da Milano</th>
+              <th data-field="autoZ">Auto da Zurigo</th>
             </tr>
           </thead>
           <tbody data-draw="gite"></tbody>
         </table>
       </div>
-      <p class="mt-foot">Gite: itinerari di <a href="https://www.camptocamp.org" target="_blank" rel="noopener noreferrer">camptocamp.org</a>, contenuto collaborativo con licenza <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>: gli autori di ogni itinerario sono nella cronologia della sua pagina. Questo elenco (data/gite.json) è distribuito con la stessa licenza. Quota partenza = quota più bassa dell'itinerario; dislivello = metri in salita. Le gite senza partenza indicata su Camptocamp non hanno il segnaposto sulla mappa né il tempo in auto. Tempi in auto dal centro di Lissone e di Milano calcolati con <a href="https://project-osrm.org" target="_blank" rel="noopener noreferrer">OSRM</a> sulle strade di <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a> (ODbL): senza traffico, e senza sapere quali strade sono chiuse d'inverno. Le informazioni possono essere incomplete o superate: verifica sempre la descrizione, il bollettino valanghe e le condizioni sul posto.</p>
+      <p class="mt-foot">Gite: itinerari di <a href="https://www.camptocamp.org" target="_blank" rel="noopener noreferrer">camptocamp.org</a>, contenuto collaborativo con licenza <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>: gli autori di ogni itinerario sono nella cronologia della sua pagina. Questo elenco (data/gite.json) è distribuito con la stessa licenza. Quota partenza = quota più bassa dell'itinerario; dislivello = metri in salita. Le gite senza partenza indicata su Camptocamp non hanno il segnaposto sulla mappa né il tempo in auto. Tempi in auto dal centro di Lissone, Milano e Zurigo calcolati con <a href="https://project-osrm.org" target="_blank" rel="noopener noreferrer">OSRM</a> sulle strade di <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a> (ODbL): senza traffico, e senza sapere quali strade sono chiuse d'inverno. Le informazioni possono essere incomplete o superate: verifica sempre la descrizione, il bollettino valanghe e le condizioni sul posto.</p>
     </div>
   </section>
 
@@ -738,9 +756,16 @@
     return rows.filter((r) => (!window.mtRegione || r.regione === window.mtRegione)
       && (!q || (r.nome + ' ' + r.partenza).toLowerCase().includes(q)));
   };
-  // Filtri in più delle gite (difficoltà, dislivello, esposizione): '' = tutte.
+  // Filtri in più delle gite (difficoltà, dislivello, esposizione, tempo in auto): '' = tutte.
   // Valgono per la tabella Gite e per i segnaposto della mappa.
-  const filtriGite = { diff: '', disl: '', espo: '' };
+  // citta = da dove si misura il tempo in auto; auto = minuti massimi ('' = nessun limite)
+  const filtriGite = { diff: '', disl: '', espo: '', citta: 'lissone', auto: '' };
+  // true se la gita si raggiunge in auto entro il limite scelto (le gite senza tempo restano fuori)
+  const entroIlTempo = (r) => {
+    if (!filtriGite.auto) return true;
+    const t = window.mtTempoAuto(r);
+    return t !== null && t[filtriGite.citta] !== null && t[filtriGite.citta] <= Number(filtriGite.auto);
+  };
   const filtraGiteTabella = (rows) => {
     const [dMin, dMax] = filtriGite.disl ? filtriGite.disl.split('-').map(Number) : [0, 0];
     return filtraGite(rows).filter((r) =>
@@ -749,7 +774,9 @@
       // dislivello: le gite senza dislivello restano fuori quando si sceglie una fascia
       && (!filtriGite.disl || (r.disl !== null && r.disl >= dMin && r.disl <= dMax))
       // esposizione: "N" prende anche NE e NO, "E" anche NE e SE... (r.espo è ad esempio "N, NE")
-      && (!filtriGite.espo || r.espo.split(', ').some((e) => e.includes(filtriGite.espo))));
+      && (!filtriGite.espo || r.espo.split(', ').some((e) => e.includes(filtriGite.espo)))
+      // tempo in auto dalla città scelta
+      && entroIlTempo(r));
   };
   window.mtFiltraGite = filtraGiteTabella;   // la usa mappa.js per scegliere i segnaposto
   // Sulla mappa servono gli stessi pulsanti: invece di riscriverli, si copia (cloneNode) il blocco
@@ -760,7 +787,7 @@
   document.querySelector('.mt-mostra-gite').closest('label').after(filtriMappa);
   // Un clic su un pulsante (in una qualsiasi delle due copie) accende il pulsante uguale anche nell'altra
   document.querySelectorAll('.mt-chip[data-gf]').forEach((b) => b.addEventListener('click', () => {
-    const quale = b.dataset.gf;   // 'diff', 'disl' o 'espo'
+    const quale = b.dataset.gf;   // 'diff', 'disl', 'espo', 'citta' o 'auto'
     filtriGite[quale] = b.dataset.v;
     document.querySelectorAll('.mt-chip[data-gf="' + quale + '"]').forEach((x) => { const on = x.dataset.v === b.dataset.v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     dash.draw('gite');
@@ -999,7 +1026,7 @@
     inputs: ['tempi_auto'],
     fn: (righe) => new Map(righe.map((t) => [t.id, t])),
   });
-  // Restituisce {lissone, milano} in minuti, oppure null (file non caricato o gita senza partenza)
+  // Restituisce {lissone, milano, zurigo} in minuti, oppure null (file non caricato o gita senza partenza)
   window.mtTempoAuto = (r) => {
     const t = dash.data('tempi_per_gita');
     return t.status === 'ok' ? (t.data.get(r.id) || null) : null;
@@ -1021,10 +1048,10 @@
     if (g.status !== 'ok') { tbody.replaceChildren(); return; }
     // Si disegna solo se la tab è aperta: sono quasi 3.000 righe
     if (document.getElementById('gite').hidden) return;
-    // Si aggiungono i minuti in auto a ogni gita (autoL = da Lissone, autoM = da Milano), così si può ordinare anche per tempo
+    // Si aggiungono i minuti in auto a ogni gita (autoL = da Lissone, autoM = da Milano, autoZ = da Zurigo), così si può ordinare anche per tempo
     const conTempi = filtraGiteTabella(g.data).map((r) => {
       const t = window.mtTempoAuto(r);
-      return { ...r, autoL: t ? t.lissone : null, autoM: t ? t.milano : null };
+      return { ...r, autoL: t ? t.lissone : null, autoM: t ? t.milano : null, autoZ: t ? t.zurigo : null };
     });
     const rows = ordina(conTempi, window.mtOrdineGite);
     tbody.replaceChildren(...rows.map((r) => {
@@ -1048,7 +1075,7 @@
       const part = document.createElement('td'); part.className = 'mt-sx';
       if (r.lat === null) { part.textContent = 'non indicata'; part.classList.add('mt-na'); }
       else part.append(linkEsterno(window.mtLinkMaps(r), r.partenza || 'Google Maps', 'mt-link'));
-      tr.append(nome, reg, cell(fmtCm(r.qpart)), cell(fmtCm(r.qmax)), cell(fmtCm(r.disl)), cell(r.espo || NA, 'mt-sx'), diff, part, cell(window.mtFmtOre(r.autoL)), cell(window.mtFmtOre(r.autoM)));
+      tr.append(nome, reg, cell(fmtCm(r.qpart)), cell(fmtCm(r.qmax)), cell(fmtCm(r.disl)), cell(r.espo || NA, 'mt-sx'), diff, part, cell(window.mtFmtOre(r.autoL)), cell(window.mtFmtOre(r.autoM)), cell(window.mtFmtOre(r.autoZ)));
       return tr;
     }));
   });
@@ -1063,7 +1090,7 @@
     }
   });
 </script>
-<script src="mappa.js?v=2026-12-08h"></script>
+<script src="mappa.js?v=2026-12-08j"></script>
 
 </div>
 <script>dash._avvia();</script>
