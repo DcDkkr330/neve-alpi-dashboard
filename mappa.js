@@ -14,6 +14,13 @@
   const oraIt = (iso) => new Date(iso).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' });
   const quotaIt = (q) => q === 'treeline' ? 'il limite del bosco' : 'i ' + q + ' m';
 
+  // Aree di Sole: soglie in % per le ore dalle 9 alle 16 (vedi la funzione fascia più sotto)
+  //   sole a tratti: sole tra il 30% e il 59% del tempo (qualche schiarita), qualunque sia il cielo
+  //   sole velato: sole almeno 60% del tempo ma cielo sereno sotto il 50% (velature)
+  //   sole: sole almeno 60% con cielo sereno almeno 50%
+  //   pieno sole: sole almeno 80% e cielo sereno almeno 70% (prima sereno 60: troppo generoso)
+  const S_SOGLIE = { tratti: 30, sole: 60, pieno: 80, serenoVelato: 50, serenoPieno: 70 };
+
   // Fasce di quota: [da quanti metri in su, colore]. Toni neutri (grigio-marrone) per non confondersi
   // con i colori del pericolo valanghe e del sole. Sotto i 500 m resta il colore di sfondo.
   // Gli stessi colori sono nella legenda in index.html.
@@ -36,6 +43,15 @@
         .attr('patternUnits', 'userSpaceOnUse').attr('width', 6).attr('height', 6);
       pat.append('rect').attr('width', 6).attr('height', 6).attr('fill', '#ff0000');
       pat.append('path').attr('d', 'M0,0h3v3h-3zM3,3h3v3h-3z').attr('fill', '#000');
+      // Righe gialle oblique per il "sole velato"
+      const vel = svg.select('defs').append('pattern').attr('id', 'mt-velato')
+        .attr('patternUnits', 'userSpaceOnUse').attr('width', 6).attr('height', 6)
+        .attr('patternTransform', 'rotate(45)');
+      vel.append('rect').attr('width', 2.5).attr('height', 6).attr('fill', '#e0b400');
+      // Puntini grigi radi per il "sole a tratti"
+      const tra = svg.select('defs').append('pattern').attr('id', 'mt-tratti')
+        .attr('patternUnits', 'userSpaceOnUse').attr('width', 7).attr('height', 7);
+      tra.append('circle').attr('cx', 3.5).attr('cy', 3.5).attr('r', 1.3).attr('fill', '#7d8794');
       // Gli strati si disegnano nell'ordine: sfondo, zone valanghe, aree di sole, nomi, stazioni (le stazioni restano sopra)
       const base = svg.append('g');                                   // stati
       const rilievo = svg.append('g').attr('pointer-events', 'none');  // fasce di quota
@@ -231,24 +247,42 @@
       document.querySelectorAll('.mt-sdata').forEach((el) => { el.textContent = giornoSole ? calcolata(giornoSole) : ''; });
       document.querySelectorAll('.mt-wdata').forEach((el) => { el.textContent = giornoVento ? calcolata(giornoVento) : ''; });
 
-      // Dalla griglia di valori alle aree: d3.contours traccia il confine delle zone dove il cielo
-      // sereno supera il 60% e l'80% (come le curve di livello di una cartina, ma per il sole).
+      // Ogni punto della griglia riceve una fascia, combinando due dati delle ore 9-16:
+      //   sole   = % del tempo con il sole che arriva a terra
+      //   sereno = 100 - % di cielo coperto (conta anche le velature, che lasciano passare il sole)
+      // 0 = niente, -1 = sole a tratti, 1 = sole velato, 2 = sole, 3 = pieno sole (soglie in S_SOGLIE, in cima al file).
+      // Un sole.json vecchio, senza "sole", si colora come prima: solo con il cielo sereno.
+      const fascia = (sole, sereno) => {
+        if (sole === null || sereno === null || sole < S_SOGLIE.tratti) return 0;
+        if (sole < S_SOGLIE.sole) return -1;
+        if (sereno < S_SOGLIE.serenoVelato) return 1;
+        return sole >= S_SOGLIE.pieno && sereno >= S_SOGLIE.serenoPieno ? 3 : 2;
+      };
+      // Dalla griglia alle aree: d3.contours traccia il confine delle zone (come le curve di livello
+      // di una cartina). Per ogni area si fa una griglia di 1 (il punto è dentro) e 0 (è fuori).
       // Le curve sono in "unità di griglia": le convertiamo in longitudine e latitudine.
       let aree = [];
       if (giornoSole) {
         const r = giornoSole;
-        const valori = r.sereno.map((v) => v === null ? 0 : v);
+        const fasce = r.sereno.map((sereno, i) => fascia(r.sole ? r.sole[i] : sereno, sereno));
         const inGradi = (anello) => anello.map(([x, y]) => [r.lon0 + (x - 0.5) * r.passo, r.lat0 + (y - 0.5) * r.passo]);
-        aree = d3.contours().size([r.nx, r.ny]).thresholds([60, 80])(valori).map((c) => ({
-          soglia: c.value,
-          g: giro({ type: 'MultiPolygon', coordinates: c.coordinates.map((poligono) => poligono.map(inGradi)) }),
-        }));
+        const area = (nome, dentro) => {
+          const c = d3.contours().size([r.nx, r.ny]).thresholds([0.5])(fasce.map((f) => dentro(f) ? 1 : 0))[0];
+          return { nome, g: giro({ type: 'MultiPolygon', coordinates: c.coordinates.map((poligono) => poligono.map(inGradi)) }) };
+        };
+        aree = [area('tratti', (f) => f === -1), area('velato', (f) => f === 1), area('sole', (f) => f >= 2), area('pieno', (f) => f === 3)];
       }
-      m.sole.selectAll('path').data(aree, (a) => a.soglia).join('path')
+      const S_STILE = {   // fill-opacity = trasparenza: 1 = colore pieno, 0 = invisibile
+        tratti: { fill: 'url(#mt-tratti)', op: 0.8, stroke: 'none' },
+        velato: { fill: 'url(#mt-velato)', op: 0.6, stroke: 'none' },
+        sole: { fill: '#ffe680', op: 0.35, stroke: 'none' },
+        pieno: { fill: '#ffc400', op: 0.35, stroke: '#d9a300' },
+      };
+      m.sole.selectAll('path').data(aree, (a) => a.nome).join('path')
         .attr('d', (a) => path(a.g))
-        .attr('fill', (a) => a.soglia >= 80 ? '#ffc400' : '#ffe680')
-        .attr('fill-opacity', 0.35)   // trasparenza: 1 = colore pieno, 0 = invisibile
-        .attr('stroke', (a) => a.soglia >= 80 ? '#d9a300' : 'none').attr('stroke-width', 0.8)
+        .attr('fill', (a) => S_STILE[a.nome].fill)
+        .attr('fill-opacity', (a) => S_STILE[a.nome].op)
+        .attr('stroke', (a) => S_STILE[a.nome].stroke).attr('stroke-width', 0.8)
         .attr('vector-effect', 'non-scaling-stroke').attr('stroke-linejoin', 'round');
       document.querySelectorAll('.mt-vdata').forEach((el) => {
         el.textContent = !bol ? 'nessun bollettino disponibile'

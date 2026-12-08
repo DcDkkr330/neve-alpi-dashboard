@@ -381,8 +381,11 @@
         </div>
         <!-- Legenda delle Aree di Sole -->
         <div class="mt-legend mt-slegend" style="display:none">
-          <span><i style="background:#ffe680"></i>sole (60–79% di cielo sereno dalle 9 alle 16)</span>
-          <span><i style="background:#ffc400"></i>pieno sole (80% e oltre)</span>
+          <span>Dalle 9 alle 16:</span>
+          <span><i style="background:#ffc400"></i>pieno sole (sole almeno l'80% del tempo, cielo sereno almeno al 70%)</span>
+          <span><i style="background:#ffe680"></i>sole (almeno il 60% del tempo)</span>
+          <span><i style="background:repeating-linear-gradient(45deg,#e0b400 0 2px,transparent 2px 5px)"></i>sole velato (il sole passa, ma tra nubi alte o medie: luce piatta)</span>
+          <span><i style="background:radial-gradient(circle,#7d8794 1.3px,transparent 1.6px) 0 0/7px 7px"></i>sole a tratti (sole tra il 30% e il 59% del tempo)</span>
           <span class="mt-sdata"></span>
           <a class="mt-sw2g" href="https://www.meteoblue.com/it/tempo/outdoorsports/where2go" target="_blank" rel="noopener noreferrer">Confronta con where2go di MeteoBlu</a>
         </div>
@@ -399,7 +402,7 @@
       </div>
       <p class="mt-foot">Posizione delle stazioni dalle anagrafiche ARPA Piemonte, ARPA Lombardia (dati.lombardia.it) e Centro Funzionale VdA. Confini e laghi: Natural Earth e openpolis. Fasce di quota: modello del terreno Copernicus DEM GLO-90 (© DLR e Airbus, fornito dal programma Copernicus dell'Unione Europea) tramite Open-Meteo, su una griglia di circa 4 km: le valli strette non si vedono. Nomi di località, passi e vette: GeoNames (geonames.org, licenza CC BY 4.0); compaiono ingrandendo la mappa.
         Pericolo valanghe: bollettino AINEVA (bollettini.aineva.it, licenza CC BY), una volta al giorno verso le 17:00 per il giorno dopo; ogni zona ha il colore del grado più alto della giornata, il dettaglio per quota è nel riquadro della zona. Confini delle zone: EAWS. Il bollettino non sostituisce la valutazione sul posto.
-        Aree di Sole: previsioni Open-Meteo (open-meteo.com, licenza CC BY 4.0) su una griglia di circa 20 km, aggiornate una volta al giorno; la percentuale di cielo sereno è 100 meno la copertura nuvolosa media dalle 9 alle 16.
+        Aree di Sole: previsioni Open-Meteo (open-meteo.com, licenza CC BY 4.0) su una griglia di circa 20 km, aggiornate una volta al giorno; si usano due previsioni delle ore 9-16: il tempo con il sole che arriva a terra e il cielo sereno (100 meno la copertura nuvolosa media, velature comprese). Pieno sole = sole almeno l'80% del tempo e sereno almeno il 70%; sole = sole almeno il 60% e sereno almeno il 50%; sole velato = sole almeno il 60% ma sereno sotto il 50%; sole a tratti = sole tra il 30% e il 59% del tempo; sotto il 30% nessun colore.
         Gite: itinerari di <a href="https://www.camptocamp.org" target="_blank" rel="noopener noreferrer">camptocamp.org</a> (licenza <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>), un segnaposto per ogni punto di partenza.
         Vento: previsioni Open-Meteo (CC BY 4.0) su una griglia di circa 10 km (ingrandendo la mappa compaiono più frecce), solo per oggi e i 2 giorni successivi, vento medio dalle 9 alle 16 alla quota scelta, calcolato tra i livelli di pressione del modello; "al suolo" vuol dire a 10 m dal terreno del modello, che è più basso e liscio delle montagne vere.</p>
     </div>
@@ -981,7 +984,7 @@
     }
   });
 </script>
-<script src="mappa.js?v=2026-12-07b"></script>
+<script src="mappa.js?v=2026-12-08c"></script>
 
 </div>
 <script>dash._avvia();</script>
