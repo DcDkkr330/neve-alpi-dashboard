@@ -14,7 +14,7 @@
      invece di usare la copia vecchia che tiene in memoria (cache). -->
 <link rel="stylesheet" href="tema.css?v=2026-12-07">
 <script src="d3.min.js"></script>
-<script src="dash-locale.js?v=2026-12-08"></script>
+<script src="dash-locale.js?v=2026-12-16"></script>
 </head>
 <body>
 <div id="dash-root" lang="it">
@@ -258,8 +258,8 @@
     </svg>
     <!-- il testo sta tutto in un solo <span>: così, se si allunga, va a capo come una frase normale -->
     <span class="mt-eyebrow"><i></i><span>Letture neve del <b data-draw="data" data-source="primo_valido" data-field="data" data-row="0">—</b> · aggiornate <span data-draw="aggiornato" data-source="classifica">—</span></span></span>
-    <h1>Neve sulle Alpi: Piemonte, Lombardia e Valle d'Aosta</h1>
-    <p class="mt-sub">Stazioni automatiche ARPA Piemonte, ARPA Lombardia e della rete della Valle d'Aosta (Centro Funzionale / ARPA VdA) con nivometro sopra i 1500 m. Mappa e tabella in un'unica pagina.</p>
+    <h1>Neve sulle Alpi: Piemonte, Lombardia, Valle d'Aosta e Svizzera</h1>
+    <p class="mt-sub">Stazioni automatiche ARPA Piemonte, ARPA Lombardia e della rete della Valle d'Aosta (Centro Funzionale / ARPA VdA) con nivometro sopra i 1500 m, e stazioni IMIS dell'SLF in Vallese, Ticino e Grigioni. Mappa e tabella in un'unica pagina.</p>
     <div class="mt-now">
       <svg class="mt-ico" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30a12 12 0 0 1 23.3-4A9 9 0 1 1 46 44H22a8 8 0 0 1-2-14z" fill="#fff"/><g stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M24 50v8M20 54h8M21.2 51.2l5.6 5.6M26.8 51.2l-5.6 5.6"/><path d="M40 50v8M36 54h8M37.2 51.2l5.6 5.6M42.8 51.2l-5.6 5.6"/></g></svg>
       <div class="mt-big"><span data-draw="primo72" data-source="primo_valido" data-field="h72" data-row="0">—</span><small>cm</small></div>
@@ -294,7 +294,7 @@
     <div class="mt-tile">
       <div class="mt-tile-h"><svg class="mt-ic-st" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-6-5.3-6-11a6 6 0 1 1 12 0c0 5.7-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg>Stazioni con neve letta</div>
       <div class="mt-val"><span data-draw="st" data-k="attive" data-source="stazioni" data-row="0" data-field="attive">—</span><small>su <span data-draw="st" data-k="totale" data-source="stazioni" data-row="0" data-field="totale">—</span></small></div>
-      <div class="mt-where">Nelle tre regioni</div>
+      <div class="mt-where">In tutte le regioni</div>
     </div>
   </section>
 
@@ -311,6 +311,7 @@
       <button type="button" class="mt-chip" data-reg="Piemonte" aria-pressed="false">Piemonte</button>
       <button type="button" class="mt-chip" data-reg="Lombardia" aria-pressed="false">Lombardia</button>
       <button type="button" class="mt-chip" data-reg="Valle d'Aosta" aria-pressed="false">Valle d'Aosta</button>
+      <button type="button" class="mt-chip" data-reg="Svizzera" aria-pressed="false">Svizzera</button>
     </div>
     <div class="mt-chips" role="group" aria-label="Quota della stazione">
       <span class="mt-lbl">Quota</span>
@@ -403,8 +404,8 @@
           <span class="mt-vdata"></span>
         </div>
       </div>
-      <p class="mt-foot">Posizione delle stazioni dalle anagrafiche ARPA Piemonte, ARPA Lombardia (dati.lombardia.it) e Centro Funzionale VdA. Confini e laghi: Natural Earth e openpolis. Fasce di quota: modello del terreno Copernicus DEM GLO-90 (© DLR e Airbus, fornito dal programma Copernicus dell'Unione Europea) tramite Open-Meteo, su una griglia di circa 4 km: le valli strette non si vedono. Nomi di località, passi e vette: GeoNames (geonames.org, licenza CC BY 4.0); compaiono ingrandendo la mappa.
-        Pericolo valanghe: bollettino AINEVA (bollettini.aineva.it, licenza CC BY), una volta al giorno verso le 17:00 per il giorno dopo; ogni zona ha il colore del grado più alto della giornata, il dettaglio per quota è nel riquadro della zona. Confini delle zone: EAWS. Il bollettino non sostituisce la valutazione sul posto.
+      <p class="mt-foot">Posizione delle stazioni dalle anagrafiche ARPA Piemonte, ARPA Lombardia (dati.lombardia.it), Centro Funzionale VdA e SLF. Stazioni svizzere: dati di <a href="https://www.slf.ch" target="_blank" rel="noopener noreferrer">WSL Institute for Snow and Avalanche Research SLF</a> (licenza <a href="https://creativecommons.org/licenses/by/4.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>). Confini e laghi: Natural Earth e openpolis. Fasce di quota: modello del terreno Copernicus DEM GLO-90 (© DLR e Airbus, fornito dal programma Copernicus dell'Unione Europea) tramite Open-Meteo, su una griglia di circa 4 km: le valli strette non si vedono. Nomi di località, passi e vette: GeoNames (geonames.org, licenza CC BY 4.0); compaiono ingrandendo la mappa.
+        Pericolo valanghe: bollettino AINEVA (bollettini.aineva.it, licenza CC BY), una volta al giorno verso le 17:00 per il giorno dopo; per la Svizzera (Vallese, Ticino e Grigioni) bollettino dell'<a href="https://www.slf.ch/it/bollettino-valanghe-e-situazione-nivologica/" target="_blank" rel="noopener noreferrer">SLF</a> (licenza CC BY 4.0), alle 17:00 per il giorno dopo con un aggiornamento alle 08:00; ogni zona ha il colore del grado più alto della giornata, il dettaglio per quota è nel riquadro della zona. Confini delle zone: EAWS. Il bollettino non sostituisce la valutazione sul posto.
         Aree di Sole: previsioni Open-Meteo (open-meteo.com, licenza CC BY 4.0) su una griglia di circa 20 km, aggiornate una volta al giorno; si usano due previsioni delle ore 9-16: il tempo con il sole che arriva a terra e il cielo sereno (100 meno la copertura nuvolosa media, velature comprese). Pieno sole = sole almeno l'80% del tempo e sereno almeno il 70%; sole = sole almeno il 60% e sereno almeno il 50%; sole velato = sole almeno il 60% ma sereno sotto il 50%; sole a tratti = sole tra il 30% e il 59% del tempo; sotto il 30% nessun colore.
         Gite: itinerari di <a href="https://www.camptocamp.org" target="_blank" rel="noopener noreferrer">camptocamp.org</a> (licenza <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>), un segnaposto per ogni punto di partenza. Tempi in auto dal centro di Lissone, Milano e Zurigo calcolati con <a href="https://project-osrm.org" target="_blank" rel="noopener noreferrer">OSRM</a> sulle strade di <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a> (ODbL), senza traffico.
         Vento: previsioni Open-Meteo (CC BY 4.0) su una griglia di circa 10 km (ingrandendo la mappa compaiono più frecce), solo per oggi e i 2 giorni successivi, vento medio dalle 9 alle 16 alla quota scelta, calcolato tra i livelli di pressione del modello; "al suolo" vuol dire a 10 m dal terreno del modello, che è più basso e liscio delle montagne vere.</p>
@@ -414,7 +415,7 @@
   <section class="mt-page" id="tabella" role="tabpanel" hidden>
     <div class="mt-sec mt-panel" id="localita">
       <h2>Tutte le località, per neve ultime 72h</h2>
-      <p class="mt-note">Clicca sul nome di una località del Piemonte per aprire il grafico del nivometro sul sito ARPA Piemonte. Le stazioni della Lombardia e della Valle d'Aosta non hanno il link. Dove c'è, il pulsante webcam apre la webcam della località.</p>
+      <p class="mt-note">Clicca sul nome di una località del Piemonte per aprire il grafico del nivometro sul sito ARPA Piemonte. Le stazioni di Lombardia, Valle d'Aosta e Svizzera non hanno il link. Dove c'è, il pulsante webcam apre la webcam della località.</p>
       <div class="mt-legend">
         <span><i class="mt-s1"></i>neve 24h fino a 10 cm</span>
         <span><i class="mt-s2"></i>10 cm e oltre</span>
@@ -528,7 +529,7 @@
     </div>
   </section>
 
-  <p class="mt-foot" id="nota-neve">Neve al suolo misurata dalla stazione. Neve ultime 24h e 72h sono stime: la variazione della neve al suolo rispetto alle 08:00 di 1 e 3 giorni prima, che con l'assestamento del manto tende a sottostimare la neve caduta. Raffica vento e temperatura minima e massima oggi: il valore del giorno della lettura, con i dati fino all'ultima ora letta. Ultime 72h: quel giorno più i due precedenti, come per la neve. Le raffiche ARPA sono in m/s: qui sono convertite in km/h (× 3,6) e arrotondate, e compaiono come na dove la stazione non ha l'anemometro. Per la Valle d'Aosta la colonna raffica riporta il vento massimo orario, l'unico dato di vento del foglio, che di solito è più basso della raffica. Valore sospetto: lettura non validata o neve al suolo che scende di almeno 10 cm nella giornata. Neve 72h stimata a 2500 m: una stima, non una misura. È la neve 72h della stazione riportata a 2500 m con l'aumento della neve con la quota calcolato sulle stazioni entro 30 km (almeno 4 stazioni con 400 m di dislivello). "—" = nessuna stima: entro 30 km non c'è stata una nevicata (nessuna stazione con almeno 10 cm in 72 ore), le stazioni vicine sono troppo poche, oppure la neve della stazione è sospetta o non misurata. Vento ed esposizione fanno variare la neve anche tra stazioni vicine: considerala un ordine di grandezza. na = misura non disponibile.</p>
+  <p class="mt-foot" id="nota-neve">Neve al suolo misurata dalla stazione. Neve ultime 24h e 72h sono stime: la variazione della neve al suolo rispetto alle 08:00 di 1 e 3 giorni prima, che con l'assestamento del manto tende a sottostimare la neve caduta. Raffica vento e temperatura minima e massima oggi: il valore del giorno della lettura, con i dati fino all'ultima ora letta. Ultime 72h: quel giorno più i due precedenti, come per la neve. Le raffiche ARPA sono in m/s: qui sono convertite in km/h (× 3,6) e arrotondate, e compaiono come na dove la stazione non ha l'anemometro. Per la Svizzera (stazioni IMIS dell'SLF, dati <a href="https://www.slf.ch" target="_blank" rel="noopener noreferrer">SLF</a> CC BY 4.0) la neve al suolo è il valore giornaliero dell'SLF, misurato verso mezzanotte invece che alle 08:00, e la neve 24h e 72h è la <b>neve fresca misurata dall'SLF</b> (somma dei giorni), che tiene conto dell'assestamento: è più vicina alla neve davvero caduta, quindi i valori svizzeri sono di solito più alti di quelli italiani a parità di nevicata; raffica e temperature sono raccolte a ogni aggiornamento, perché l'SLF pubblica solo le ultime 24 ore. Per la Valle d'Aosta la colonna raffica riporta il vento massimo orario, l'unico dato di vento del foglio, che di solito è più basso della raffica. Valore sospetto: lettura non validata o neve al suolo che scende di almeno 10 cm nella giornata. Neve 72h stimata a 2500 m: una stima, non una misura. È la neve 72h della stazione riportata a 2500 m con l'aumento della neve con la quota calcolato sulle stazioni entro 30 km (almeno 4 stazioni con 400 m di dislivello). "—" = nessuna stima: entro 30 km non c'è stata una nevicata (nessuna stazione con almeno 10 cm in 72 ore), le stazioni vicine sono troppo poche, oppure la neve della stazione è sospetta o non misurata. Vento ed esposizione fanno variare la neve anche tra stazioni vicine: considerala un ordine di grandezza. na = misura non disponibile.</p>
 </div>
 
 <script>
@@ -590,11 +591,17 @@
     fn: righeRiepilogo,
   });
 
+  // Svizzera (stazioni IMIS dell'SLF): il file ha la stessa forma degli altri riepiloghi (vedi neve/riepilogo.py)
+  dash.loader('riepilogo_svizzera', {
+    description: 'Il riepilogo delle stazioni svizzere (SLF) come righe: la prima riga dà i nomi delle colonne, i numeri da testo a numero.',
+    fn: righeRiepilogo,
+  });
+
   dash.calc('classifica', {
-    inputs: ['riepilogo', 'riepilogo_lombardia', 'riepilogo_vda', 'webcam'],
+    inputs: ['riepilogo', 'riepilogo_lombardia', 'riepilogo_vda', 'riepilogo_svizzera', 'webcam'],
     title: 'Località per neve ultime 72h',
-    description: 'Le località di Piemonte, Lombardia e Valle d\'Aosta insieme, ordinate dalla neve ultime 72h più alta alla più bassa (senza valore in fondo), con le raffiche convertite da m/s a km/h (× 3,6, arrotondate all\'intero) e i valori sospetti: lettura non validata (stato diverso da OK, MMM e assente), neve che scende di almeno 10 cm tra le 08:00 e l\'ultima lettura, calo di almeno 5 cm in 24h, raffica sotto 2 m/s con almeno 5 cm di neve in 24h. Aggiunge il link alla webcam della località, se inserito (per regione e codice).',
-    fn: (riepilogo, riepilogo_lombardia, riepilogo_vda, webcam) => { const cam = new Map((Array.isArray(webcam) ? webcam : []).map((w) => [w.regione + '|' + String(w.codice), w.url])); return [...riepilogo, ...riepilogo_lombardia, ...riepilogo_vda]
+    description: 'Le località di Piemonte, Lombardia, Valle d\'Aosta e Svizzera insieme, ordinate dalla neve ultime 72h più alta alla più bassa (senza valore in fondo), con le raffiche convertite da m/s a km/h (× 3,6, arrotondate all\'intero) e i valori sospetti: lettura non validata (stato diverso da OK, MMM e assente), neve che scende di almeno 10 cm tra le 08:00 e l\'ultima lettura, calo di almeno 5 cm in 24h, raffica sotto 2 m/s con almeno 5 cm di neve in 24h. Aggiunge il link alla webcam della località, se inserito (per regione e codice).',
+    fn: (riepilogo, riepilogo_lombardia, riepilogo_vda, riepilogo_svizzera, webcam) => { const cam = new Map((Array.isArray(webcam) ? webcam : []).map((w) => [w.regione + '|' + String(w.codice), w.url])); return [...riepilogo, ...riepilogo_lombardia, ...riepilogo_vda, ...riepilogo_svizzera]
       .map((r) => ({
         ...r,
         webcam: cam.get(r.regione + '|' + r.codice) || '',
@@ -1090,7 +1097,7 @@
     }
   });
 </script>
-<script src="mappa.js?v=2026-12-08j"></script>
+<script src="mappa.js?v=2026-12-16b"></script>
 
 </div>
 <script>dash._avvia();</script>

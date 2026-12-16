@@ -13,6 +13,7 @@
     riepilogo:           { file: 'data/riepilogo_piemonte.json',  tipo: 'foglio' },
     riepilogo_lombardia: { file: 'data/riepilogo_lombardia.json', tipo: 'foglio' },
     riepilogo_vda:       { file: 'data/riepilogo_vda.json',       tipo: 'foglio' },
+    riepilogo_svizzera:  { file: 'data/riepilogo_svizzera.json',  tipo: 'foglio' },  // stazioni IMIS dell'SLF
     coordinate:          { file: 'data/coordinate_stazioni.json', tipo: 'righe' },
     basemap:             { file: 'data/basemap_alpi.json',        tipo: 'righe' },
     webcam:              { file: 'data/webcam.json',              tipo: 'righe' },
