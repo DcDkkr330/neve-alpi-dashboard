@@ -14,7 +14,7 @@
      invece di usare la copia vecchia che tiene in memoria (cache). -->
 <link rel="stylesheet" href="tema.css?v=2026-12-07">
 <script src="d3.min.js"></script>
-<script src="dash-locale.js?v=2026-12-16"></script>
+<script src="dash-locale.js?v=2026-12-16b"></script>
 </head>
 <body>
 <div id="dash-root" lang="it">
@@ -112,6 +112,14 @@
   .mt-diff.d2 { background: #cfe3fb; color: #0c3f7a; }
   .mt-diff.d3 { background: #ffd9c2; color: #7a2e00; }
   .mt-diff small { font-weight: 400; opacity: .75; }
+  /* Voti delle gite (voto.js): colore dal rosso (1) al verde (10), escluse in grigio */
+  .mt-voto { display: inline-block; min-width: 2.8rem; text-align: center; font-weight: var(--cds-font-weight-medium); padding: 1px 6px; border-radius: 3px; cursor: help; white-space: nowrap; }
+  .mt-voto.v1 { background: #fbd5d0; color: #7a1d10; }
+  .mt-voto.v2 { background: #fde6c4; color: #7a4a00; }
+  .mt-voto.v3 { background: #f3efc0; color: #5c5300; }
+  .mt-voto.v4 { background: #dcefc9; color: #2f5a12; }
+  .mt-voto.v5 { background: #bfe5c6; color: #12502a; }
+  .mt-voto.escl { background: #eceef0; color: var(--color-fg-muted); font-weight: 400; }
   i.mt-pin-ico { display: inline-block; vertical-align: middle; margin-left: 4px; width: 10px; height: 10px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #1d7a46; border: 1.5px solid #fff; outline: 1px solid rgba(0,0,0,.25); }
   .mt-tip ul.mt-elenco { margin: 4px 0 0; padding-left: 1.1em; max-width: 22rem; }
   .mt-tip ul.mt-elenco li { margin: 1px 0; }
@@ -455,6 +463,7 @@
     <div class="mt-sec mt-panel" id="elenco-gite">
       <h2>Gite di scialpinismo (<span data-draw="conta-gite">—</span>)</h2>
       <p class="mt-note">Itinerari di scialpinismo di Piemonte, Lombardia, Valle d'Aosta e dei cantoni svizzeri Vallese, Ticino e Grigioni presi da Camptocamp. Clicca sul nome della gita per la descrizione completa su camptocamp.org, e sulla partenza per aprirla in Google Maps. I filtri per regione e la ricerca (nome della gita o della partenza) valgono anche qui.</p>
+      <p class="mt-note">Voti per <b data-draw="giorno-voti">domani</b>, da 1 a 10, con tre profili: <b>Powder Seeker</b> (conta soprattutto la neve fresca), <b>Equilibrato</b> (neve, vento e sole con lo stesso peso) e <b>Sun Lover</b> (conta soprattutto il bel tempo). Passa con il mouse su un voto per il dettaglio. "escl." = gita esclusa (pericolo valanghe 4–5, vento oltre 50 km/h o meno di 20 cm di neve alla partenza: misurata dalle stazioni vicine alla stessa quota, oppure, se non ce ne sono, sotto 20 cm sia per il modello meteo sia per la stima dalla stazione più bassa); ⚠️ = avviso da leggere. Regole in docs/VOTO_GITE.md. È un aiuto a scegliere: non sostituisce il bollettino completo né la valutazione sul posto.</p>
       <div class="mt-legend">
         <span>Difficoltà sciistica, scala italiana <b>indicativa</b> ricavata da quella di Camptocamp (tra parentesi: Toponeige, da 1.1 a 5.6, oppure Labande, da S1 a S7):</span>
         <span><i class="mt-diff d1" style="width:auto;min-width:0">MS</i> medio sciatore (fino a 2.2, S1–S2)</span>
@@ -514,6 +523,9 @@
           <thead>
             <tr>
               <th data-field="nome">Gita</th>
+              <th data-field="vPw">Powder Seeker</th>
+              <th data-field="vEq">Equilibrato</th>
+              <th data-field="vSl">Sun Lover</th>
               <th data-field="regione">Regione</th>
               <th data-field="qpart">Quota partenza (m)</th>
               <th data-field="qmax">Quota massima (m)</th>
@@ -1060,6 +1072,48 @@
     return Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0');
   };
   window.mtClasseDiff = (r) => r.diff.startsWith('MS') ? 'd1' : r.diff.startsWith('BS') ? 'd2' : r.diff.startsWith('OS') ? 'd3' : '';
+  // ---------------- Celle dei voti (il calcolo è in voto.js)
+  const virgola = (x, d = 2) => x.toFixed(d).replace('.', ',');   // 6.349 -> "6,35"
+  // Il testo del suggerimento: i tre voti, i dati da cui vengono, esclusioni e avvisi
+  const dettaglioVoto = (v) => {
+    const righe = [];
+    if (v.vento !== undefined) righe.push('Vento ' + virgola(v.vento) + ' (vento della gita ' + Math.round(v.V) + ' km/h)');
+    if (v.neve !== undefined) {
+      righe.push('Neve ' + virgola(v.neve) + ' (neve fresca 72h ' + Math.round(v.N) + ' cm da ' + v.stazioni + ' stazioni'
+        + (v.N >= 5 ? '; fattore vento × ' + virgola(v.fv) + ', fattore temperatura × ' + virgola(v.ft)
+          : '; senza neve fresca conta il fondo: ' + (v.F === null ? 'non noto' : Math.round(v.F) + ' cm al suolo')) + ')');
+    }
+    if (v.sole !== undefined) righe.push('Sole ' + virgola(v.sole) + ' (sole a terra ' + v.S + '%, cielo sereno ' + v.C + '%)');
+    if (v.grado !== null && v.grado !== undefined) righe.push('Pericolo valanghe ' + v.grado + (v.zona ? ' (' + v.zona + ')' : ''));
+    if (v.suoloTesto) righe.push('Neve alla partenza: ' + v.suoloTesto);
+    if (v.motivo) righe.push('Nessun voto: ' + v.motivo);
+    v.escluse.forEach((e) => righe.push('Esclusa: ' + e));
+    v.avvisi.forEach((a) => righe.push('⚠️ ' + a));
+    return righe.join('\n');
+  };
+  const cellaVoto = (v, profilo) => {
+    const td = document.createElement('td');
+    if (!v || (v[profilo] === undefined && !v.escluse.length)) {
+      td.textContent = NA; td.className = 'mt-na';
+      if (v) td.title = dettaglioVoto(v);
+      return td;
+    }
+    const s = document.createElement('span');
+    if (v.escluse.length) { s.className = 'mt-voto escl'; s.textContent = 'escl.'; }
+    else {
+      const x = v[profilo];
+      s.className = 'mt-voto v' + (x < 3 ? 1 : x < 5 ? 2 : x < 6.5 ? 3 : x < 8 ? 4 : 5);
+      s.textContent = virgola(x) + (v.avvisi.some((a) => !a.startsWith('bollettino')) ? ' ⚠️' : '');
+    }
+    s.title = dettaglioVoto(v);
+    td.append(s);
+    return td;
+  };
+  dash.draw('giorno-voti', (el) => {
+    const v = dash.data('voti_gite');
+    if (v.status === 'ok') el.textContent = new Date(v.data.giorno + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'numeric' });
+  });
+
   dash.draw('conta-gite', (el) => {
     const g = dash.data('gite');
     el.textContent = g.status === 'ok' ? filtraGiteTabella(g.data).length.toLocaleString('it-IT') : '—';
@@ -1071,9 +1125,13 @@
     // Si disegna solo se la tab è aperta: sono quasi 3.000 righe
     if (document.getElementById('gite').hidden) return;
     // Si aggiungono i minuti in auto a ogni gita (autoL = da Lissone, autoM = da Milano, autoZ = da Zurigo), così si può ordinare anche per tempo
+    // e i voti dei tre profili (voto.js: vPw = Powder Seeker, vEq = Equilibrato, vSl = Sun Lover; null = nessun voto)
+    const voti = dash.data('voti_gite');
     const conTempi = filtraGiteTabella(g.data).map((r) => {
       const t = window.mtTempoAuto(r);
-      return { ...r, autoL: t ? t.lissone : null, autoM: t ? t.milano : null, autoZ: t ? t.zurigo : null };
+      const v = voti.status === 'ok' ? voti.data.get(r.id) : null;
+      return { ...r, autoL: t ? t.lissone : null, autoM: t ? t.milano : null, autoZ: t ? t.zurigo : null,
+        voto: v, vPw: v && v.pw !== undefined ? v.pw : null, vEq: v && v.eq !== undefined ? v.eq : null, vSl: v && v.sl !== undefined ? v.sl : null };
     });
     const rows = ordina(conTempi, window.mtOrdineGite);
     tbody.replaceChildren(...rows.map((r) => {
@@ -1097,7 +1155,7 @@
       const part = document.createElement('td'); part.className = 'mt-sx';
       if (r.lat === null) { part.textContent = 'non indicata'; part.classList.add('mt-na'); }
       else part.append(linkEsterno(window.mtLinkMaps(r), r.partenza || 'Google Maps', 'mt-link'));
-      tr.append(nome, reg, cell(fmtCm(r.qpart)), cell(fmtCm(r.qmax)), cell(fmtCm(r.disl)), cell(r.espo || NA, 'mt-sx'), diff, part, cell(window.mtFmtOre(r.autoL)), cell(window.mtFmtOre(r.autoM)), cell(window.mtFmtOre(r.autoZ)));
+      tr.append(nome, cellaVoto(r.voto, 'pw'), cellaVoto(r.voto, 'eq'), cellaVoto(r.voto, 'sl'), reg, cell(fmtCm(r.qpart)), cell(fmtCm(r.qmax)), cell(fmtCm(r.disl)), cell(r.espo || NA, 'mt-sx'), diff, part, cell(window.mtFmtOre(r.autoL)), cell(window.mtFmtOre(r.autoM)), cell(window.mtFmtOre(r.autoZ)));
       return tr;
     }));
   });
@@ -1112,6 +1170,7 @@
     }
   });
 </script>
+<script src="voto.js?v=2026-12-17b"></script>
 <script src="mappa.js?v=2026-12-16c"></script>
 
 </div>

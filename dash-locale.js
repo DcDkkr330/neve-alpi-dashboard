@@ -24,6 +24,7 @@
     gite:                { file: 'data/gite.json',                tipo: 'foglio' }, // itinerari Camptocamp
     quote:               { file: 'data/quote.json',               tipo: 'righe' },  // quote del terreno (rilievo)
     tempi_auto:          { file: 'data/tempi_auto.json',          tipo: 'righe' },  // minuti in auto alle partenze (OSRM)
+    neve_modello:        { file: 'data/neve_modello.json',        tipo: 'righe' },  // neve del modello alle partenze (Open-Meteo)
   };
 
   const stato = {};      // id -> {status, data, message}
