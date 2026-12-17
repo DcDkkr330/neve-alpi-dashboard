@@ -219,23 +219,25 @@
       const bol = primaDi('IT') || primaDi('CH');
       const bolCH = primaDi('CH');
       const oggi = new Date().toLocaleDateString('sv');   // 'AAAA-MM-GG' nell'ora del PC/telefono
-      document.querySelectorAll('.mt-vlegend').forEach((el) => { el.style.display = window.mtStrato === 'valanghe' ? '' : 'none'; });
 
       // ---------------- Aree di Sole (previsioni Open-Meteo)
       const sd = dash.data('sole');
       const giorniSole = sd.status === 'ok' ? sd.data : [];
       const conSole = window.mtStrato === 'sole' && giorniSole.length > 0;
-      document.querySelectorAll('.mt-slegend').forEach((el) => { el.style.display = conSole ? '' : 'none'; });
 
       // ---------------- Vento (previsioni Open-Meteo)
       const wd = dash.data('vento');
       const giorniVento = wd.status === 'ok' ? wd.data : [];
       const conVento = window.mtStrato === 'vento' && giorniVento.length > 0;
-      document.querySelectorAll('.mt-wlegend, .mt-quote').forEach((el) => { el.style.display = conVento ? '' : 'none'; });
 
-      // I pulsanti dei giorni servono sia al sole sia al vento: usano i giorni del layer acceso
+      // Pannelli sopra la mappa (legende e pulsanti): si accende solo quello del layer scelto.
+      // Gli altri restano invisibili ma tengono il loro spazio, così la mappa non si sposta.
+      const acceso = window.mtStrato === 'valanghe' ? 'valanghe' : conSole ? 'sole' : conVento ? 'vento' : '';
+      document.querySelectorAll('.mt-pannello').forEach((el) => el.classList.toggle('spento', el.dataset.per !== acceso));
+
+      // Il giorno scelto vale per sole e vento; ogni pannello ha i pulsanti dei suoi giorni,
+      // sempre pieni (anche quando è spento) perché la sua altezza non cambi
       const giorniLayer = conSole ? giorniSole : conVento ? giorniVento : [];
-      document.querySelectorAll('.mt-giorni').forEach((el) => { el.style.display = giorniLayer.length ? '' : 'none'; });
       if (window.mtGiorno >= giorniLayer.length) window.mtGiorno = 0;
       const giornoSole = conSole ? giorniSole[window.mtGiorno] : null;
       const giornoVento = conVento ? giorniVento[window.mtGiorno] : null;
@@ -244,15 +246,19 @@
       const domani = new Date(Date.now() + 864e5).toLocaleDateString('sv');
       const nomeGiorno = (d) => d === oggi ? 'Oggi' : d === domani ? 'Domani'
         : new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit' });
-      d3.selectAll('.mt-giorni').selectAll('button').data(giorniLayer, (r) => r.giorno).join('button')
-        .attr('type', 'button').attr('class', 'mt-chip')
-        .classed('on', (r, i) => i === window.mtGiorno)
-        .attr('aria-pressed', (r, i) => i === window.mtGiorno ? 'true' : 'false')
-        .text((r) => nomeGiorno(r.giorno))
-        .on('click', (ev, r) => { window.mtGiorno = giorniLayer.indexOf(r); dash.draw('mappa'); });
+      [['sole', giorniSole], ['vento', giorniVento]].forEach(([per, giorni]) => {
+        d3.selectAll('.mt-giorni[data-per="' + per + '"]').selectAll('button').data(giorni, (r) => r.giorno).join('button')
+          .attr('type', 'button').attr('class', 'mt-chip')
+          .classed('on', (r, i) => i === window.mtGiorno)
+          .attr('aria-pressed', (r, i) => i === window.mtGiorno ? 'true' : 'false')
+          .text((r) => nomeGiorno(r.giorno))
+          .on('click', (ev, r) => { window.mtGiorno = giorni.indexOf(r); dash.draw('mappa'); });
+      });
       const calcolata = (r) => 'previsione per ' + giornoIt(r.giorno) + ', calcolata il ' + dataIt(r.letto_il.slice(0, 10)) + ' alle ' + r.letto_il.slice(11);
-      document.querySelectorAll('.mt-sdata').forEach((el) => { el.textContent = giornoSole ? calcolata(giornoSole) : ''; });
-      document.querySelectorAll('.mt-wdata').forEach((el) => { el.textContent = giornoVento ? calcolata(giornoVento) : ''; });
+      // testo sempre presente (anche a pannello spento), per la stessa ragione dei pulsanti
+      const giornoDi = (giorni) => giorni[Math.min(window.mtGiorno, giorni.length - 1)] || null;
+      document.querySelectorAll('.mt-sdata').forEach((el) => { const g = giornoDi(giorniSole); el.textContent = g ? calcolata(g) : ''; });
+      document.querySelectorAll('.mt-wdata').forEach((el) => { const g = giornoDi(giorniVento); el.textContent = g ? calcolata(g) : ''; });
 
       // Ogni punto della griglia riceve una fascia, combinando due dati delle ore 9-16:
       //   sole   = % del tempo con il sole che arriva a terra
