@@ -61,8 +61,11 @@
       const sole = svg.append('g').attr('pointer-events', 'none');   // il sole non ha riquadro: il mouse passa sotto
       const vento = svg.append('g');
       const lbl = svg.append('g').attr('pointer-events', 'none');
-      const gite = svg.append('g');   // segnaposto delle partenze delle gite: sotto le stazioni
       const pts = svg.append('g');
+      // Segnaposto delle partenze delle gite: SOPRA le stazioni (dal 17/12/2026). Prima stavano sotto,
+      // e una stazione proprio sul parcheggio (es. Ghiacciaio dei Forni) nascondeva il segnaposto.
+      // Si vedono solo con la casella "Mostra le partenze" spuntata, quindi quando servono.
+      const gite = svg.append('g');
       const tip = d3.select(box).append('div').attr('class', 'mt-tip').style('display', 'none');
       const zoomBox = d3.select(box).append('div').attr('class', 'mt-zoom');
       const made = { svg, base, rilievo, acque, zone, sole, vento, lbl, gite, pts, tip, t: d3.zoomIdentity, fisso: null };

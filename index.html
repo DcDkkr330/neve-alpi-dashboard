@@ -425,6 +425,7 @@
           <button type="button" class="mt-chip" data-gf="voto" data-v="9" aria-pressed="false">≥ 9</button>
           <button type="button" class="mt-chip" data-gf="voto" data-v="10" aria-pressed="false">≥ 10</button>
         </div>
+        <!-- Scelta multipla: si possono accendere più fasce insieme (es. fino a 600 m e 601–900 m) -->
         <div class="mt-chips" role="group" aria-label="Dislivello">
           <span class="mt-lbl">Dislivello</span>
           <button type="button" class="mt-chip on" data-gf="disl" data-v="" aria-pressed="true">Tutti</button>
@@ -698,7 +699,7 @@
   // La difficoltà è a scelta multipla: un elenco di sigle (es. ['MS', 'BSA']); elenco vuoto = tutte.
   // Valgono per la tabella Gite e per i segnaposto della mappa.
   // citta = da dove si misura il tempo in auto; auto = minuti massimi ('' = nessun limite)
-  const filtriGite = { diff: [], voto: '', disl: '', espo: '', citta: 'lissone', auto: '' };
+  const filtriGite = { diff: [], voto: '', disl: [], espo: '', citta: 'lissone', auto: '' };
   // true se il voto Equilibrato della gita è almeno quello scelto (le gite escluse o senza voto restano fuori)
   const votoAlmeno = (r) => {
     if (!filtriGite.voto) return true;
@@ -713,12 +714,13 @@
     return t !== null && t[filtriGite.citta] !== null && t[filtriGite.citta] <= Number(filtriGite.auto);
   };
   const filtraGiteTabella = (rows) => {
-    const [dMin, dMax] = filtriGite.disl ? filtriGite.disl.split('-').map(Number) : [0, 0];
+    // fasce di dislivello accese, es. ['0-600', '901-1200'] -> [[0, 600], [901, 1200]]
+    const fasce = filtriGite.disl.map((f) => f.split('-').map(Number));
     return filtraGite(rows).filter((r) =>
       // difficoltà: la sigla della gita deve essere una di quelle accese (OS e OSA sono pulsanti diversi)
       (!filtriGite.diff.length || filtriGite.diff.includes(r.diff))
-      // dislivello: le gite senza dislivello restano fuori quando si sceglie una fascia
-      && (!filtriGite.disl || (r.disl !== null && r.disl >= dMin && r.disl <= dMax))
+      // dislivello (scelta multipla): basta stare in una delle fasce accese; le gite senza dislivello restano fuori
+      && (!fasce.length || (r.disl !== null && fasce.some(([dMin, dMax]) => r.disl >= dMin && r.disl <= dMax)))
       // esposizione: "N" prende anche NE e NO, "E" anche NE e SE... (r.espo è ad esempio "N, NE")
       && (!filtriGite.espo || r.espo.split(', ').some((e) => e.includes(filtriGite.espo)))
       // tempo in auto dalla città scelta
@@ -737,12 +739,12 @@
   document.querySelectorAll('.mt-chip[data-gf]').forEach((b) => b.addEventListener('click', () => {
     const quale = b.dataset.gf;   // 'diff', 'disl', 'espo', 'citta' o 'auto'
     let acceso;   // per ogni pulsante di questo filtro: deve essere acceso?
-    if (quale === 'diff') {
-      // Scelta multipla: un clic accende o spegne la sigla; "Tutte" (valore '') svuota l'elenco
+    if (quale === 'diff' || quale === 'disl') {
+      // Scelta multipla (difficoltà e dislivello): un clic accende o spegne il pulsante; "Tutte"/"Tutti" (valore '') svuota l'elenco
       const v = b.dataset.v;
-      const scelte = filtriGite.diff;
-      filtriGite.diff = !v ? [] : scelte.includes(v) ? scelte.filter((x) => x !== v) : [...scelte, v];
-      acceso = (x) => x.dataset.v ? filtriGite.diff.includes(x.dataset.v) : !filtriGite.diff.length;
+      const scelte = filtriGite[quale];
+      filtriGite[quale] = !v ? [] : scelte.includes(v) ? scelte.filter((x) => x !== v) : [...scelte, v];
+      acceso = (x) => x.dataset.v ? filtriGite[quale].includes(x.dataset.v) : !filtriGite[quale].length;
     } else {
       filtriGite[quale] = b.dataset.v;
       acceso = (x) => x.dataset.v === b.dataset.v;
@@ -1094,7 +1096,7 @@
   });
 </script>
 <script src="voto.js?v=2026-12-17b"></script>
-<script src="mappa.js?v=2026-12-17c"></script>
+<script src="mappa.js?v=2026-12-17d"></script>
 
 </div>
 <script>dash._avvia();</script>
