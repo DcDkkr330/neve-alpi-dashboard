@@ -249,6 +249,14 @@
       <button type="button" class="mt-chip" data-reg="Valle d'Aosta" aria-pressed="false">Valle d'Aosta</button>
       <button type="button" class="mt-chip" data-reg="Svizzera" aria-pressed="false">Svizzera</button>
     </div>
+    <!-- Cantoni svizzeri: compaiono solo quando è acceso "Svizzera" (scelta multipla, come le regioni) -->
+    <div class="mt-chips mt-cantoni" role="group" aria-label="Cantone" style="display:none">
+      <span class="mt-lbl">Cantone</span>
+      <button type="button" class="mt-chip on" data-cant="" aria-pressed="true">Tutti</button>
+      <button type="button" class="mt-chip" data-cant="Vallese" aria-pressed="false">Vallese</button>
+      <button type="button" class="mt-chip" data-cant="Ticino" aria-pressed="false">Ticino</button>
+      <button type="button" class="mt-chip" data-cant="Grigioni" aria-pressed="false">Grigioni</button>
+    </div>
     <div class="mt-chips" role="group" aria-label="Quota della stazione">
       <span class="mt-lbl">Quota</span>
       <button type="button" class="mt-chip on" data-q="" aria-pressed="true">Tutte</button>
@@ -638,6 +646,7 @@
         const c = pos.get(r.regione + '|' + r.codice);
         return {
           chiave: r.regione + '|' + r.codice, localita: r.localita, regione: r.regione, quota: r.quota, data: r.data,
+          cantone: c && c.cantone ? c.cantone : undefined,   // solo per le stazioni svizzere
           lat: c ? Number(c.lat) : null, lon: c ? Number(c.lon) : null, hs: r.hs, h24: r.h24, h72: r.h72,
           h72_mappa: r.h72 === null ? null : Math.max(0, Math.round(r.h72)), sospetto: r.dubbio_neve, webcam: r.webcam || '',
           raffica_kmh: r.raffica_kmh, raffica72_kmh: r.raffica72_kmh, h2500: r.h2500,
@@ -665,7 +674,23 @@
   const NEVE_MEDIA_CM = 10;
   const URL_GRAFICO = (codice) => 'https://rischinaturali.arpa.piemonte.it/rischi_naturali/snippets_arpa_graphs/dettaglio_stazione/?id=' + encodeURIComponent(codice) + '&param=nivo';
   window.mtRegioni = [];   // regioni accese (scelta multipla); elenco vuoto = tutte
-  const nelleRegioni = (r) => !window.mtRegioni.length || window.mtRegioni.includes(r.regione);
+  window.mtCantoni = [];   // cantoni svizzeri accesi (solo con "Svizzera" acceso); elenco vuoto = tutti
+  // Cantone di una riga svizzera: le stazioni della mappa lo hanno in "cantone", le gite in "provincia",
+  // le stazioni della tabella si cercano per codice nel file delle coordinate (campo "cantone")
+  let cantoniStazioni = null, cantoniDa = null;
+  const cantoneDi = (r) => {
+    if (r.cantone) return r.cantone;
+    if (r.codice === undefined) return r.provincia;
+    const c = dash.data('coordinate');
+    if (c.status !== 'ok') return null;
+    if (cantoniDa !== c.data) {   // la tabella codice -> cantone si rifà solo se cambiano i dati
+      cantoniStazioni = new Map(c.data.filter((x) => x.regione === 'Svizzera').map((x) => [String(x.codice), x.cantone]));
+      cantoniDa = c.data;
+    }
+    return cantoniStazioni.get(String(r.codice)) ?? null;
+  };
+  const nelleRegioni = (r) => (!window.mtRegioni.length || window.mtRegioni.includes(r.regione))
+    && (r.regione !== 'Svizzera' || !window.mtCantoni.length || window.mtCantoni.includes(cantoneDi(r)));
   window.mtVuote = false;
   const ridisegna = () => ['righe', 'mappa', 'gite'].forEach((n) => dash.draw(n));
   dash.draw('soglia-neve', (el) => { el.textContent = String(SOGLIA_NEVE_24H_CM); });
@@ -785,6 +810,26 @@
       const on = x.dataset.reg ? window.mtRegioni.includes(x.dataset.reg) : !window.mtRegioni.length;
       x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    // I cantoni compaiono solo con "Svizzera" acceso; spegnendo la Svizzera si azzerano
+    const conSvizzera = window.mtRegioni.includes('Svizzera');
+    if (!conSvizzera) window.mtCantoni = [];
+    document.querySelectorAll('.mt-cantoni').forEach((el) => { el.style.display = conSvizzera ? '' : 'none'; });
+    aggiornaCantoni();
+    ridisegna();
+  }));
+  // Accende i pulsanti dei cantoni scelti ("Tutti" se nessuno)
+  function aggiornaCantoni() {
+    document.querySelectorAll('.mt-chip[data-cant]').forEach((x) => {
+      const on = x.dataset.cant ? window.mtCantoni.includes(x.dataset.cant) : !window.mtCantoni.length;
+      x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  document.querySelectorAll('.mt-chip[data-cant]').forEach((b) => b.addEventListener('click', () => {
+    // Scelta multipla, come le regioni: un clic accende o spegne il cantone; "Tutti" svuota l'elenco
+    const v = b.dataset.cant || '';
+    const scelte = window.mtCantoni;
+    window.mtCantoni = !v ? [] : scelte.includes(v) ? scelte.filter((x) => x !== v) : [...scelte, v];
+    aggiornaCantoni();
     ridisegna();
   }));
 
