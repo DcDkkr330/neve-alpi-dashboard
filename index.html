@@ -664,7 +664,8 @@
   const SOGLIA_NEVE_24H_CM = 30;
   const NEVE_MEDIA_CM = 10;
   const URL_GRAFICO = (codice) => 'https://rischinaturali.arpa.piemonte.it/rischi_naturali/snippets_arpa_graphs/dettaglio_stazione/?id=' + encodeURIComponent(codice) + '&param=nivo';
-  window.mtRegione = '';
+  window.mtRegioni = [];   // regioni accese (scelta multipla); elenco vuoto = tutte
+  const nelleRegioni = (r) => !window.mtRegioni.length || window.mtRegioni.includes(r.regione);
   window.mtVuote = false;
   const ridisegna = () => ['righe', 'mappa', 'gite'].forEach((n) => dash.draw(n));
   dash.draw('soglia-neve', (el) => { el.textContent = String(SOGLIA_NEVE_24H_CM); });
@@ -678,7 +679,7 @@
   const filtra = (rows) => {
     const q = cerca();
     const fq = window.mtQuota;
-    return rows.filter((r) => (!window.mtRegione || r.regione === window.mtRegione) && (!q || String(r.localita).toLowerCase().includes(q))
+    return rows.filter((r) => nelleRegioni(r) && (!q || String(r.localita).toLowerCase().includes(q))
       && (!fq || (r.quota !== null && r.quota !== undefined && r.quota >= fq[0] && r.quota <= fq[1])));
   };
   window.mtQuota = null;
@@ -692,7 +693,7 @@
   // Filtro delle gite: regione e ricerca nel nome della gita o della partenza (la quota della stazione non conta)
   const filtraGite = (rows) => {
     const q = cerca();
-    return rows.filter((r) => (!window.mtRegione || r.regione === window.mtRegione)
+    return rows.filter((r) => nelleRegioni(r)
       && (!q || (r.nome + ' ' + r.partenza).toLowerCase().includes(q)));
   };
   // Filtri in più delle gite (difficoltà, dislivello, esposizione, tempo in auto): '' = tutte.
@@ -776,8 +777,14 @@
     dash.draw('mappa');
   }));
   document.querySelectorAll('.mt-chip[data-reg]').forEach((b) => b.addEventListener('click', () => {
-    window.mtRegione = b.dataset.reg || '';
-    document.querySelectorAll('.mt-chip[data-reg]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    // Scelta multipla: un clic accende o spegne la regione; "Tutte" (valore '') svuota l'elenco
+    const v = b.dataset.reg || '';
+    const scelte = window.mtRegioni;
+    window.mtRegioni = !v ? [] : scelte.includes(v) ? scelte.filter((x) => x !== v) : [...scelte, v];
+    document.querySelectorAll('.mt-chip[data-reg]').forEach((x) => {
+      const on = x.dataset.reg ? window.mtRegioni.includes(x.dataset.reg) : !window.mtRegioni.length;
+      x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
     ridisegna();
   }));
 
