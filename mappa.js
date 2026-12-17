@@ -24,7 +24,7 @@
 
   // Fasce di quota: [da quanti metri in su, colore]. Toni neutri (grigio-marrone) per non confondersi
   // con i colori del pericolo valanghe e del sole. Sotto i 500 m resta il colore di sfondo.
-  // Gli stessi colori sono nella legenda in index.html.
+  // (la legenda delle fasce non c'è più nella pagina: tolta il 17/12/2026)
   const FASCE = [[500, '#ece7dc'], [1000, '#ddd5c4'], [2000, '#c7bba5'], [3000, '#a99c86']];
 
   // Vento: colore della freccia secondo la velocità media in km/h (fino a... escluso)
@@ -436,7 +436,8 @@
         const auto = window.mtTempoAuto(p.gite[0]);
         if (auto) t.append('div').attr('class', 'mt-t2').text('In auto: ' + window.mtFmtOre(auto.lissone) + ' da Lissone · ' + window.mtFmtOre(auto.milano) + ' da Milano · ' + window.mtFmtOre(auto.zurigo) + ' da Zurigo');
         if (auto) t.append('div').attr('class', 'mt-t2').text('⚠️ Verificare chiusura strade');
-        t.append('div').attr('class', 'mt-t2').text(p.gite.length === 1 ? '1 gita di scialpinismo' : p.gite.length + ' gite di scialpinismo');
+        t.append('div').attr('class', 'mt-t2').text((p.gite.length === 1 ? '1 gita di scialpinismo' : p.gite.length + ' gite di scialpinismo')
+          + ' · voto Equilibrato per domani');
         const ul = t.append('ul').attr('class', 'mt-elenco');
         p.gite.slice().sort((a, z) => (a.disl ?? 0) - (z.disl ?? 0)).slice(0, MAX_ELENCO).forEach((r) => {
           const li = ul.append('li');
@@ -445,6 +446,9 @@
           if (fisso) li.node().append(window.mtLinkEsterno(window.mtLinkGita(r), r.nome));
           else li.append('span').text(r.nome);
           if (dati) li.append('span').attr('class', 'mt-t2').text(' — ' + dati);
+          // voto Equilibrato (lo calcola voto.js): etichetta colorata, o "escl." se la gita è esclusa
+          const voto = window.mtEtichettaVoto ? window.mtEtichettaVoto(r.id, 'eq') : null;
+          if (voto) { li.append('span').text(' '); li.node().append(voto); }
         });
         if (p.gite.length > MAX_ELENCO) t.append('div').attr('class', 'mt-t2').text('…e altre ' + (p.gite.length - MAX_ELENCO) + ': cercale nella tab Gite.');
         if (fisso) {

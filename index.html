@@ -277,14 +277,6 @@
         <span><i class="mt-none"></i>stazione senza misura</span>
         <span><i style="background:#2f9e44"></i>neve 72h oltre <b data-draw="verde-neve">—</b> cm con raffiche sempre sotto <b data-draw="verde-vento">—</b> km/h</span>
       </div>
-      <!-- Legenda delle fasce di quota: gli stessi colori di FASCE in mappa.js -->
-      <div class="mt-legend">
-        <span>Quota del terreno:</span>
-        <span><i style="background:#ece7dc"></i>500–1.000 m</span>
-        <span><i style="background:#ddd5c4"></i>1.000–2.000 m</span>
-        <span><i style="background:#c7bba5"></i>2.000–3.000 m</span>
-        <span><i style="background:#a99c86"></i>oltre 3.000 m</span>
-      </div>
       <label class="mt-opt"><input type="checkbox" class="mt-vuote"> Mostra anche le stazioni senza misura della neve</label>
       <label class="mt-opt"><input type="checkbox" class="mt-mostra-gite"> Mostra le partenze delle gite di scialpinismo <i class="mt-pin-ico" aria-hidden="true"></i></label>
       <!-- Cosa colorare sotto le stazioni: un layer alla volta, perché il giallo del sole
@@ -418,6 +410,20 @@
           <button type="button" class="mt-chip" data-gf="diff" data-v="BSA" aria-pressed="false">BSA</button>
           <button type="button" class="mt-chip" data-gf="diff" data-v="OS" aria-pressed="false">OS</button>
           <button type="button" class="mt-chip" data-gf="diff" data-v="OSA" aria-pressed="false">OSA</button>
+        </div>
+        <!-- Voto Equilibrato di domani (voto.js): "≥ 6" = voto da 6 in su; le gite escluse o senza voto restano fuori -->
+        <div class="mt-chips" role="group" aria-label="Voto Equilibrato">
+          <span class="mt-lbl">Voto</span>
+          <button type="button" class="mt-chip on" data-gf="voto" data-v="" aria-pressed="true">Tutti</button>
+          <button type="button" class="mt-chip" data-gf="voto" data-v="2" aria-pressed="false">≥ 2</button>
+          <button type="button" class="mt-chip" data-gf="voto" data-v="3" aria-pressed="false">≥ 3</button>
+          <button type="button" class="mt-chip" data-gf="voto" data-v="4" aria-pressed="false">≥ 4</button>
+          <button type="button" class="mt-chip" data-gf="voto" data-v="5" aria-pressed="false">≥ 5</button>
+          <button type="button" class="mt-chip" data-gf="voto" data-v="6" aria-pressed="false">≥ 6</button>
+          <button type="button" class="mt-chip" data-gf="voto" data-v="7" aria-pressed="false">≥ 7</button>
+          <button type="button" class="mt-chip" data-gf="voto" data-v="8" aria-pressed="false">≥ 8</button>
+          <button type="button" class="mt-chip" data-gf="voto" data-v="9" aria-pressed="false">≥ 9</button>
+          <button type="button" class="mt-chip" data-gf="voto" data-v="10" aria-pressed="false">≥ 10</button>
         </div>
         <div class="mt-chips" role="group" aria-label="Dislivello">
           <span class="mt-lbl">Dislivello</span>
@@ -692,7 +698,14 @@
   // La difficoltà è a scelta multipla: un elenco di sigle (es. ['MS', 'BSA']); elenco vuoto = tutte.
   // Valgono per la tabella Gite e per i segnaposto della mappa.
   // citta = da dove si misura il tempo in auto; auto = minuti massimi ('' = nessun limite)
-  const filtriGite = { diff: [], disl: '', espo: '', citta: 'lissone', auto: '' };
+  const filtriGite = { diff: [], voto: '', disl: '', espo: '', citta: 'lissone', auto: '' };
+  // true se il voto Equilibrato della gita è almeno quello scelto (le gite escluse o senza voto restano fuori)
+  const votoAlmeno = (r) => {
+    if (!filtriGite.voto) return true;
+    const g = dash.data('voti_gite');
+    const v = g.status === 'ok' ? g.data.get(r.id) : null;
+    return !!v && v.eq !== undefined && v.eq >= Number(filtriGite.voto);
+  };
   // true se la gita si raggiunge in auto entro il limite scelto (le gite senza tempo restano fuori)
   const entroIlTempo = (r) => {
     if (!filtriGite.auto) return true;
@@ -709,7 +722,9 @@
       // esposizione: "N" prende anche NE e NO, "E" anche NE e SE... (r.espo è ad esempio "N, NE")
       && (!filtriGite.espo || r.espo.split(', ').some((e) => e.includes(filtriGite.espo)))
       // tempo in auto dalla città scelta
-      && entroIlTempo(r));
+      && entroIlTempo(r)
+      // voto Equilibrato da N in su
+      && votoAlmeno(r));
   };
   window.mtFiltraGite = filtraGiteTabella;   // la usa mappa.js per scegliere i segnaposto
   // Sulla mappa servono gli stessi pulsanti: invece di riscriverli, si copia (cloneNode) il blocco
@@ -988,13 +1003,9 @@
     v.avvisi.forEach((a) => righe.push('⚠️ ' + a));
     return righe.join('\n');
   };
-  const cellaVoto = (v, profilo) => {
-    const td = document.createElement('td');
-    if (!v || (v[profilo] === undefined && !v.escluse.length)) {
-      td.textContent = NA; td.className = 'mt-na';
-      if (v) td.title = dettaglioVoto(v);
-      return td;
-    }
+  // Etichetta colorata del voto (es. "6,35" su fondo verde, oppure "escl."), con il dettaglio al passaggio del mouse.
+  // La usano la tabella Gite e il riquadro delle partenze sulla mappa (mappa.js, window.mtEtichettaVoto).
+  const etichettaVoto = (v, profilo) => {
     const s = document.createElement('span');
     if (v.escluse.length) { s.className = 'mt-voto escl'; s.textContent = 'escl.'; }
     else {
@@ -1003,7 +1014,22 @@
       s.textContent = virgola(x) + (v.avvisi.some((a) => !a.startsWith('bollettino')) ? ' ⚠️' : '');
     }
     s.title = dettaglioVoto(v);
-    td.append(s);
+    return s;
+  };
+  // Per la mappa: l'etichetta del voto di una gita, oppure null se la gita non ha voto
+  window.mtEtichettaVoto = (id, profilo) => {
+    const g = dash.data('voti_gite');
+    const v = g.status === 'ok' ? g.data.get(id) : null;
+    return v && (v[profilo] !== undefined || v.escluse.length) ? etichettaVoto(v, profilo) : null;
+  };
+  const cellaVoto = (v, profilo) => {
+    const td = document.createElement('td');
+    if (!v || (v[profilo] === undefined && !v.escluse.length)) {
+      td.textContent = NA; td.className = 'mt-na';
+      if (v) td.title = dettaglioVoto(v);
+      return td;
+    }
+    td.append(etichettaVoto(v, profilo));
     return td;
   };
   dash.draw('giorno-voti', (el) => {
@@ -1068,7 +1094,7 @@
   });
 </script>
 <script src="voto.js?v=2026-12-17b"></script>
-<script src="mappa.js?v=2026-12-17"></script>
+<script src="mappa.js?v=2026-12-17c"></script>
 
 </div>
 <script>dash._avvia();</script>
