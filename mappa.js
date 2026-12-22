@@ -92,9 +92,9 @@
       const H = Math.round(Math.min(Math.max(W * 0.86, 380), 860));
       m.svg.attr('height', H).attr('viewBox', `0 0 ${W} ${H}`);
       m.zoom.extent([[0, 0], [W, H]]).translateExtent([[-W * 0.1, -H * 0.1], [W * 1.1, H * 1.1]]);
-      // Inquadratura iniziale: dal sud del Piemonte (43,98°) fino alle partenze delle gite più a nord
-      // (Grigioni, 47,1°: lì finiscono anche gli stati della mappa di base)
-      const proj = d3.geoMercator().fitExtent([[18, 18], [W - 18, H - 18]], { type: 'MultiPoint', coordinates: [[6.6, 43.98], [10.65, 47.1]] });
+      // Inquadratura iniziale: dal sud del Piemonte (43,98°) fino al nord della Svizzera (47,75°).
+      // Fino al 22/12/2026 si fermava a 47,1°. Gli stati della mappa di base arrivano a 48,3°.
+      const proj = d3.geoMercator().fitExtent([[18, 18], [W - 18, H - 18]], { type: 'MultiPoint', coordinates: [[6.6, 43.98], [10.65, 47.75]] });
       const path = d3.geoPath(proj);
 
       const giro = (g) => {
