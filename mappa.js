@@ -80,9 +80,11 @@
       // e una stazione proprio sul parcheggio (es. Ghiacciaio dei Forni) nascondeva il segnaposto.
       // Si vedono solo con la casella "Mostra le partenze" spuntata, quindi quando servono.
       const gite = svg.append('g');
+      // Cornice (solo a schermo intero): copre quello che sta fuori dal rilievo, vedi "cornice" in update
+      const cornice = svg.append('g').attr('pointer-events', 'none');
       const tip = d3.select(box).append('div').attr('class', 'mt-tip').style('display', 'none');
       const zoomBox = d3.select(box).append('div').attr('class', 'mt-zoom');
-      const made = { svg, base, rilievo, acque, zone, sole, vento, lbl, gite, pts, tip, t: d3.zoomIdentity, fisso: null };
+      const made = { svg, base, rilievo, acque, zone, sole, vento, lbl, gite, pts, cornice, tip, t: d3.zoomIdentity, fisso: null };
       made.chiudi = () => { made.fisso = null; tip.classed('mt-fisso', false).style('display', 'none'); };
       const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', (ev) => { made.t = ev.transform; if (made.place) made.place(); made.chiudi(); });
       made.zoom = zoom;
@@ -90,6 +92,35 @@
       zoomBox.append('button').attr('type', 'button').attr('aria-label', 'Ingrandisci').text('+').on('click', () => svg.transition().duration(250).call(zoom.scaleBy, 1.8));
       zoomBox.append('button').attr('type', 'button').attr('aria-label', 'Riduci').text('−').on('click', () => svg.transition().duration(250).call(zoom.scaleBy, 1 / 1.8));
       zoomBox.append('button').attr('type', 'button').attr('aria-label', 'Vista intera').text('⤢').on('click', () => svg.transition().duration(300).call(zoom.transform, d3.zoomIdentity));
+      // Schermo intero: la classe "mt-piena" fa coprire alla mappa tutta la finestra (stile in index.html);
+      // dove si può si chiede anche il vero schermo intero al browser (su iPhone non c'è: resta la finestra piena).
+      const bottone = zoomBox.append('button').attr('type', 'button').attr('class', 'mt-btn-piena');
+      const ICONE = { apri: 'M1,5V1H5M9,1H13V5M13,9V13H9M5,13H1V9', chiudi: 'M2,2L12,12M12,2L2,12' };
+      const icona = bottone.append('svg').attr('width', 14).attr('height', 14).attr('aria-hidden', 'true')
+        .append('path').attr('fill', 'none').attr('stroke', 'currentColor').attr('stroke-width', 1.8);
+      made.piena = false;
+      const schermoIntero = (piena) => {
+        made.piena = piena;
+        box.classList.toggle('mt-piena', piena);
+        document.documentElement.classList.toggle('mt-bloccata', piena);   // la pagina sotto non scorre
+        bottone.attr('aria-label', piena ? 'Esci dallo schermo intero' : 'Schermo intero').attr('title', piena ? 'Esci dallo schermo intero (Esc)' : 'Schermo intero');
+        icona.attr('d', piena ? ICONE.chiudi : ICONE.apri);
+      };
+      let scorrimento = 0;   // a che punto era la pagina: uscendo si torna lì
+      const cambia = (piena) => {
+        if (piena) scorrimento = window.scrollY;
+        schermoIntero(piena);
+        svg.call(zoom.transform, d3.zoomIdentity);   // le dimensioni cambiano: si riparte dalla vista intera
+        dash.draw('mappa');
+        if (!piena) window.scrollTo(0, scorrimento);
+        if (piena && box.requestFullscreen) box.requestFullscreen().catch(() => {});
+        if (!piena && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      };
+      schermoIntero(false);
+      bottone.on('click', () => cambia(!made.piena));
+      // Esc nel vero schermo intero lo gestisce il browser, che poi avvisa con "fullscreenchange"
+      document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && made.piena) cambia(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && made.piena) cambia(false); });
       svg.on('click.tip', (ev) => { if (!ev.target.closest || !ev.target.closest('g.mt-st, g.mt-ven, g.mt-gita')) made.chiudi(); });
       return made;
     },
@@ -108,10 +139,12 @@
       // L'altezza segue la larghezza (1,167 = altezza / larghezza del riquadro sulla carta) più 18 px di margine
       // sopra e sotto. La larghezza massima (706 px, in index.html) tiene l'altezza entro 860 px.
       const W = Math.max(280, box.clientWidth);
-      const H = Math.round(W * 1.167 + 36);
+      const H = m.piena ? box.clientHeight : Math.round(W * 1.167 + 36);   // a schermo intero: tutta l'altezza
       m.svg.attr('height', H).attr('viewBox', `0 0 ${W} ${H}`);
-      m.zoom.extent([[0, 0], [W, H]]).translateExtent([[0, -H * 0.1], [W, H * 1.1]]);   // ai lati non si trascina oltre il rilievo
       const proj = d3.geoMercator().fitExtent([[0, 18], [W, H - 18]], { type: 'MultiPoint', coordinates: [[RIQUADRO.ovest, RIQUADRO.sud], [RIQUADRO.est, RIQUADRO.nord]] });
+      // Fin dove si può trascinare: ai lati mai oltre il rilievo; a schermo intero nemmeno sopra e sotto
+      const [xOvest, yNord] = proj([RIQUADRO.ovest, 47.84]), [xEst, ySud] = proj([RIQUADRO.est, 43.8]);   // bordi di quote.json
+      m.zoom.extent([[0, 0], [W, H]]).translateExtent(m.piena ? [[xOvest, yNord], [xEst, ySud]] : [[0, -H * 0.1], [W, H * 1.1]]);
       const path = d3.geoPath(proj);
 
       const giro = (g) => {
@@ -531,6 +564,12 @@
 
       m.place = () => {
         const t = m.t;
+        // Cornice: lo schermo ha una forma diversa dalla mappa, quindi avanza spazio. Quattro rettangoli
+        // (sinistra, destra, sopra, sotto) coprono i pezzi senza rilievo; ingrandendo escono dallo schermo.
+        const x1 = t.applyX(xOvest), x2 = t.applyX(xEst), y1 = t.applyY(yNord), y2 = t.applyY(ySud);
+        m.cornice.selectAll('rect').data(m.piena ? [[0, 0, x1, H], [x2, 0, W - x2, H], [0, 0, W, y1], [0, y2, W, H - y2]] : []).join('rect')
+          .attr('fill', '#e3ebf2').attr('x', (r) => r[0]).attr('y', (r) => r[1])
+          .attr('width', (r) => Math.max(0, r[2])).attr('height', (r) => Math.max(0, r[3]));
         m.base.attr('transform', t.toString());
         m.rilievo.attr('transform', t.toString());
         m.acque.attr('transform', t.toString());

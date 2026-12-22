@@ -215,6 +215,11 @@
 
   .mt-mapbox { border-radius: 3px; background: #e3ebf2; }
   .mt-zoom button { border-radius: 3px; }
+  /* Mappa a schermo intero (pulsante in mappa.js): copre tutta la finestra, sopra al resto della pagina */
+  .mt-mapbox.mt-piena { position: fixed; inset: 0; z-index: 1000; max-width: none; width: 100%; height: 100%; border-radius: 0; }
+  .mt-bloccata { overflow: hidden; }
+  .mt-zoom .mt-btn-piena { display: grid; place-items: center; }
+  .mt-zoom .mt-btn-piena svg { cursor: inherit; }
   .mt-tip { border-radius: 3px; }
 </style>
 
@@ -1170,7 +1175,7 @@
   });
 </script>
 <script src="voto.js?v=2026-12-17b"></script>
-<script src="mappa.js?v=2026-12-22c"></script>
+<script src="mappa.js?v=2026-12-22d"></script>
 
 </div>
 <script>dash._avvia();</script>
