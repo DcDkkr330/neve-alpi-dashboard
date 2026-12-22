@@ -88,13 +88,16 @@
         const f = document.createElement('div'); f.className = 'mt-failed'; f.textContent = 'Failed to load'; box.append(f);
         return;
       }
+      // Riquadro mostrato: a ovest e a est si ferma dove finisce il rilievo (data/quote.json), così non resta
+      // una fascia vuota ai lati; a sud il sud del Piemonte, a nord il nord della Svizzera.
+      const RIQUADRO = { ovest: 6.3, est: 10.94, sud: 43.98, nord: 47.75 };
+      // L'altezza segue la larghezza (1,167 = altezza / larghezza del riquadro sulla carta) più 18 px di margine
+      // sopra e sotto. La larghezza massima (706 px, in index.html) tiene l'altezza entro 860 px.
       const W = Math.max(280, box.clientWidth);
-      const H = Math.round(Math.min(Math.max(W * 0.86, 380), 860));
+      const H = Math.round(W * 1.167 + 36);
       m.svg.attr('height', H).attr('viewBox', `0 0 ${W} ${H}`);
-      m.zoom.extent([[0, 0], [W, H]]).translateExtent([[-W * 0.1, -H * 0.1], [W * 1.1, H * 1.1]]);
-      // Inquadratura iniziale: dal sud del Piemonte (43,98°) fino al nord della Svizzera (47,75°).
-      // Fino al 22/12/2026 si fermava a 47,1°. Gli stati della mappa di base arrivano a 48,3°.
-      const proj = d3.geoMercator().fitExtent([[18, 18], [W - 18, H - 18]], { type: 'MultiPoint', coordinates: [[6.6, 43.98], [10.65, 47.75]] });
+      m.zoom.extent([[0, 0], [W, H]]).translateExtent([[0, -H * 0.1], [W, H * 1.1]]);   // ai lati non si trascina oltre il rilievo
+      const proj = d3.geoMercator().fitExtent([[0, 18], [W, H - 18]], { type: 'MultiPoint', coordinates: [[RIQUADRO.ovest, RIQUADRO.sud], [RIQUADRO.est, RIQUADRO.nord]] });
       const path = d3.geoPath(proj);
 
       const giro = (g) => {
