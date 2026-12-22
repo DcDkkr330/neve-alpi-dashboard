@@ -144,7 +144,7 @@
   .mt-vlegend .mt-vdata, .mt-slegend .mt-sdata, .mt-wlegend .mt-wdata { font-style: italic; }
   .mt-quote { margin-bottom: var(--cds-gap-sm); }
   .mt-slegend i { border: 1px solid rgba(0,0,0,.2); }
-  .mt-strati, .mt-giorni { margin-bottom: var(--cds-gap-sm); }
+  .mt-strati, .mt-giorni, .mt-misure { margin-bottom: var(--cds-gap-sm); }
   .mt-opt { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); cursor: pointer; margin-bottom: var(--cds-gap-sm); }
   .mt-mapbox { position: relative; max-width: 706px; min-height: 20rem; margin-inline: auto; border-radius: var(--cds-radius); overflow: hidden; background: #dfe9f2; touch-action: none; }
   .mt-mapbox svg { display: block; cursor: grab; }
@@ -280,15 +280,22 @@
 
   <section class="mt-page" id="mappa" role="tabpanel">
     <div class="mt-sec mt-panel" id="mappa-stazioni">
-      <h2>Neve caduta nelle ultime 72 ore, stazione per stazione</h2>
-      <p class="mt-note">Il numero in ogni cerchio è la neve delle ultime 72 ore in cm, arrotondata; i cali della neve al suolo sono mostrati come 0. Passa sopra un cerchio per i dettagli, toccalo per fissare il riquadro e aprire la webcam, dove c'è; trascina e usa la rotella o i pulsanti + e − per ingrandire le zone con molte stazioni. I filtri per regione e quota e la ricerca valgono anche qui.</p>
+      <h2 class="mt-titolo-mappa">Neve caduta nelle ultime 72 ore, stazione per stazione</h2>
+      <p class="mt-note">Il numero in ogni cerchio è <span class="mt-nota-misura">la neve delle ultime 72 ore</span> in cm, arrotondata; nelle ultime 24 e 72 ore i cali sono mostrati come 0. Passa sopra un cerchio per i dettagli, toccalo per fissare il riquadro e aprire la webcam, dove c'è; trascina e usa la rotella o i pulsanti + e − per ingrandire le zone con molte stazioni. I filtri per regione e quota e la ricerca valgono anche qui.</p>
+      <!-- Quale colonna della tabella mostrare nei cerchi: colori e testi li cambia mappa.js (MISURE) -->
+      <div class="mt-chips mt-misure" role="group" aria-label="Numero nei cerchi">
+        <span class="mt-lbl">Nei cerchi</span>
+        <button type="button" class="mt-chip on" data-misura="h72" aria-pressed="true">Neve 72h</button>
+        <button type="button" class="mt-chip" data-misura="h24" aria-pressed="false">Neve 24h</button>
+        <button type="button" class="mt-chip" data-misura="hs" aria-pressed="false">Neve suolo</button>
+      </div>
       <div class="mt-legend mt-mlegend">
-        <span><i style="background:#eef2f6"></i>0</span>
-        <span><i style="background:#cfe6fb"></i>1–4</span>
-        <span><i style="background:#8cc6f5"></i>5–14</span>
-        <span><i style="background:#3d93e6"></i>15–29</span>
-        <span><i style="background:#1b56c4"></i>30–49</span>
-        <span><i style="background:#3b1d8f"></i>50 e oltre</span>
+        <span><i style="background:#eef2f6"></i><span class="mt-fascia">0</span></span>
+        <span><i style="background:#cfe6fb"></i><span class="mt-fascia">1–4</span></span>
+        <span><i style="background:#8cc6f5"></i><span class="mt-fascia">5–14</span></span>
+        <span><i style="background:#3d93e6"></i><span class="mt-fascia">15–29</span></span>
+        <span><i style="background:#1b56c4"></i><span class="mt-fascia">30–49</span></span>
+        <span><i style="background:#3b1d8f"></i><span class="mt-fascia">50 e oltre</span></span>
         <span><i class="mt-dub"></i>valore sospetto</span>
         <span><i class="mt-vforte"></i>raffica oltre <b data-draw="soglia">—</b> km/h (oggi o nelle 72h)</span>
         <span><i class="mt-none"></i>stazione senza misura</span>
@@ -648,7 +655,7 @@
   dash.calc('mappa_stazioni', {
     inputs: ['stima2500', 'coordinate'],
     title: 'Stazioni con posizione e neve 72h',
-    description: 'Le località della classifica unite alla loro posizione (per regione e codice), con la neve ultime 72h arrotondata e i cali portati a 0 per la mappa, e le raffiche (vento forte se oggi o nelle 72h superano la soglia).',
+    description: 'Le località della classifica unite alla loro posizione (per regione e codice), con la neve (72h, 24h e al suolo: arrotondamento e cali a 0 li fa mappa.js) e le raffiche (vento forte se oggi o nelle 72h superano la soglia).',
     fn: (classifica, coordinate) => {
       const pos = new Map(coordinate.map((c) => [c.regione + '|' + String(c.codice), c]));
       return classifica.map((r) => {
@@ -657,7 +664,7 @@
           chiave: r.regione + '|' + r.codice, localita: r.localita, regione: r.regione, quota: r.quota, data: r.data,
           cantone: c && c.cantone ? c.cantone : undefined,   // solo per le stazioni svizzere
           lat: c ? Number(c.lat) : null, lon: c ? Number(c.lon) : null, hs: r.hs, h24: r.h24, h72: r.h72,
-          h72_mappa: r.h72 === null ? null : Math.max(0, Math.round(r.h72)), sospetto: r.dubbio_neve, webcam: r.webcam || '',
+          sospetto: r.dubbio_neve, sospetto24: r.dubbio_h24, webcam: r.webcam || '',
           raffica_kmh: r.raffica_kmh, raffica72_kmh: r.raffica72_kmh, h2500: r.h2500,
           tmin: r.tmin, tmin72: r.tmin72, tmax: r.tmax, tmax72: r.tmax72,   // temperature per il riquadro
           // vento forte: raffica di oggi o delle ultime 72h oltre la soglia della tabella (30 km/h)
@@ -701,6 +708,7 @@
   const nelleRegioni = (r) => (!window.mtRegioni.length || window.mtRegioni.includes(r.regione))
     && (r.regione !== 'Svizzera' || !window.mtCantoni.length || window.mtCantoni.includes(cantoneDi(r)));
   window.mtVuote = false;
+  window.mtMisura = 'h72';   // numero nei cerchi della mappa: 'h72', 'h24' o 'hs' (neve al suolo)
   const ridisegna = () => ['righe', 'mappa', 'gite'].forEach((n) => dash.draw(n));
   dash.draw('soglia-neve', (el) => { el.textContent = String(SOGLIA_NEVE_24H_CM); });
   dash.draw('soglia', (el) => { el.textContent = String(SOGLIA_VENTO_KMH); });
@@ -796,6 +804,11 @@
   }));
   window.mtLinkCam = (r) => linkCam(r);
   document.querySelectorAll('.mt-cerca').forEach((el) => el.addEventListener('input', ridisegna));
+  document.querySelectorAll('.mt-chip[data-misura]').forEach((b) => b.addEventListener('click', () => {
+    window.mtMisura = b.dataset.misura;
+    document.querySelectorAll('.mt-chip[data-misura]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    dash.draw('mappa');
+  }));
   document.querySelectorAll('.mt-vuote').forEach((c) => c.addEventListener('change', () => { window.mtVuote = c.checked; dash.draw('mappa'); }));
   // Layer sotto le stazioni: 'valanghe' (di base), 'sole', 'vento' oppure '' (niente)
   window.mtStrato = 'valanghe';
@@ -1157,7 +1170,7 @@
   });
 </script>
 <script src="voto.js?v=2026-12-17b"></script>
-<script src="mappa.js?v=2026-12-22b"></script>
+<script src="mappa.js?v=2026-12-22c"></script>
 
 </div>
 <script>dash._avvia();</script>

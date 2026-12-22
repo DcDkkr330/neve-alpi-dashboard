@@ -1,6 +1,20 @@
 (() => {
-  const COLORI = [[0.5, '#eef2f6', '#4a5a6e'], [5, '#cfe6fb', '#0c4f8f'], [15, '#8cc6f5', '#08345f'], [30, '#3d93e6', '#ffffff'], [50, '#1b56c4', '#ffffff'], [Infinity, '#3b1d8f', '#ffffff']];
-  const colore = (v) => COLORI.find((c) => v < c[0]);
+  // I 6 colori dei cerchi, dal meno al più: [sfondo, numero]
+  const COLORI = [['#eef2f6', '#4a5a6e'], ['#cfe6fb', '#0c4f8f'], ['#8cc6f5', '#08345f'], ['#3d93e6', '#ffffff'], ['#1b56c4', '#ffffff'], ['#3b1d8f', '#ffffff']];
+  // Cosa mostra il numero nei cerchi (pulsanti "Nei cerchi", window.mtMisura):
+  //   campo = colonna della tabella da leggere; dubbio = campo con il motivo se il valore è sospetto;
+  //   soglie = dove cambia il colore (gli stessi 6 colori; la neve al suolo ha valori più grandi, quindi soglie sue)
+  const MISURE = {
+    h72: { campo: 'h72', dubbio: 'sospetto', soglie: [0.5, 5, 15, 30, 50, Infinity],
+      titolo: 'Neve caduta nelle ultime 72 ore, stazione per stazione', nota: 'la neve delle ultime 72 ore' },
+    h24: { campo: 'h24', dubbio: 'sospetto24', soglie: [0.5, 5, 15, 30, 50, Infinity],
+      titolo: 'Neve caduta nelle ultime 24 ore, stazione per stazione', nota: 'la neve delle ultime 24 ore' },
+    hs: { campo: 'hs', dubbio: 'sospetto', soglie: [0.5, 30, 70, 120, 200, Infinity],
+      titolo: 'Neve misurata al suolo, stazione per stazione', nota: 'la neve al suolo misurata' },
+  };
+  // Testo della legenda per ogni colore: "0", "1–4", ... "50 e oltre"
+  const nomeFascia = (soglie, i) => i === 0 ? '0' : i === soglie.length - 1 ? soglie[i - 1] + ' e oltre'
+    : (i === 1 ? 1 : soglie[i - 1]) + '–' + (soglie[i] - 1);
   const VERDE = ['#2f9e44', '#ffffff'];   // cerchio verde (tanta neve, poco vento): sfondo e numero
   const fmt = (v, u) => v === null || v === undefined ? 'na' : String(Math.round(v * 10) / 10).replace('.', ',') + (u || '');
   const segno = (v) => v === null || v === undefined ? 'na' : (v > 0 ? '+' : '') + fmt(v, ' cm');
@@ -165,9 +179,20 @@
         .attr('font-style', (r) => r.strato === 'vetta' ? 'italic' : null);
 
       const rows = g.status === 'ok' ? window.mtFiltra(g.data).filter((r) => r.lat !== null) : [];
-      const conV = rows.filter((r) => r.h72_mappa !== null).sort((a, z) => a.h72_mappa - z.h72_mappa);
-      const senza = window.mtVuote ? rows.filter((r) => r.h72_mappa === null) : [];
+      // Il numero nel cerchio (r.valore) dipende dal pulsante scelto: neve 72h, 24h o al suolo
+      const misura = MISURE[window.mtMisura] || MISURE.h72;
+      const colore = (v) => COLORI[misura.soglie.findIndex((s) => v < s)];
+      const conValore = rows.map((r) => {
+        const v = r[misura.campo];
+        return { ...r, valore: v === null || v === undefined ? null : Math.max(0, Math.round(v)), dubbio: r[misura.dubbio] };
+      });
+      const conV = conValore.filter((r) => r.valore !== null).sort((a, z) => a.valore - z.valore);
+      const senza = window.mtVuote ? conValore.filter((r) => r.valore === null) : [];
       const dati = [...senza.map((r) => ({ ...r, vuota: true })), ...conV].map((r) => ({ ...r, xy0: proj([r.lon, r.lat]) }));
+      // Titolo, spiegazione e legenda seguono il pulsante scelto
+      d3.select('.mt-titolo-mappa').text(misura.titolo);
+      d3.select('.mt-nota-misura').text(misura.nota);
+      d3.selectAll('.mt-mlegend .mt-fascia').text((d, i) => nomeFascia(misura.soglie, i));
 
       const showTip = (ev, r, fisso) => {
         if (m.fisso && !fisso) return;
@@ -193,7 +218,7 @@
           riga('Massima ultime 72h', fmt(r.tmax72, ' °C'));
         }
         if (r.h72 !== null && r.h72 < 0) t.append('div').attr('class', 'mt-t2').text('Neve al suolo in calo: sulla mappa 0.');
-        if (r.sospetto) t.append('div').attr('class', 'mt-warn').text('Sospetto: ' + r.sospetto);
+        if (r.dubbio) t.append('div').attr('class', 'mt-warn').text('Sospetto: ' + r.dubbio);
         if (fisso) {
           const cam = window.mtLinkCam ? window.mtLinkCam(r) : null;
           if (cam) t.node().append(cam);
@@ -493,16 +518,16 @@
       // della neve è sospetto, altrimenti grigio-blu. Il tratteggio dice "sospetto" anche quando il bordo è rosso.
       const ROSSO_VENTO = '#ff3b3b';   // lo stesso rosso delle raffiche nella tabella
       st.select('circle')
-        .attr('r', (r) => r.vuota ? (r.vento_forte ? 4 : 3) : (r.h72_mappa >= 100 ? 12.5 : 10.5))
+        .attr('r', (r) => r.vuota ? (r.vento_forte ? 4 : 3) : (r.valore >= 100 ? 12.5 : 10.5))
         // riempimento: verde se la stazione ha tanta neve e poco vento (r.verde, calcolato in index.html),
-        // altrimenti il blu della neve 72h
-        .attr('fill', (r) => r.vuota ? 'var(--cds-chart-muted)' : r.verde ? VERDE[0] : colore(r.h72_mappa)[1])
-        .attr('stroke', (r) => r.vento_forte ? ROSSO_VENTO : r.vuota ? 'none' : r.sospetto ? '#e0731a' : 'rgba(20,40,70,.45)')
-        .attr('stroke-width', (r) => r.vento_forte ? 2.5 : r.sospetto ? 2 : 1)
-        .attr('stroke-dasharray', (r) => r.sospetto ? '3 2' : null);
-      st.select('text').text((r) => r.vuota ? '' : String(r.h72_mappa))
-        .attr('font-size', (r) => r.h72_mappa >= 100 ? 10 : 11)
-        .attr('fill', (r) => r.vuota ? 'none' : r.verde ? VERDE[1] : colore(r.h72_mappa)[2]);
+        // altrimenti il blu del valore scelto
+        .attr('fill', (r) => r.vuota ? 'var(--cds-chart-muted)' : r.verde ? VERDE[0] : colore(r.valore)[0])
+        .attr('stroke', (r) => r.vento_forte ? ROSSO_VENTO : r.vuota ? 'none' : r.dubbio ? '#e0731a' : 'rgba(20,40,70,.45)')
+        .attr('stroke-width', (r) => r.vento_forte ? 2.5 : r.dubbio ? 2 : 1)
+        .attr('stroke-dasharray', (r) => r.dubbio ? '3 2' : null);
+      st.select('text').text((r) => r.vuota ? '' : String(r.valore))
+        .attr('font-size', (r) => r.valore >= 100 ? 10 : 11)
+        .attr('fill', (r) => r.vuota ? 'none' : r.verde ? VERDE[1] : colore(r.valore)[1]);
 
       m.place = () => {
         const t = m.t;
