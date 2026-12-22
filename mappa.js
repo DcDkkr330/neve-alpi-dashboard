@@ -80,7 +80,7 @@
       // e una stazione proprio sul parcheggio (es. Ghiacciaio dei Forni) nascondeva il segnaposto.
       // Si vedono solo con la casella "Mostra le partenze" spuntata, quindi quando servono.
       const gite = svg.append('g');
-      // Cornice (solo a schermo intero): copre quello che sta fuori dal rilievo, vedi "cornice" in update
+      // Cornice (solo a schermo intero): copre quello che sta fuori dal riquadro, vedi "cornice" in update
       const cornice = svg.append('g').attr('pointer-events', 'none');
       const tip = d3.select(box).append('div').attr('class', 'mt-tip').style('display', 'none');
       const zoomBox = d3.select(box).append('div').attr('class', 'mt-zoom');
@@ -134,17 +134,17 @@
         return;
       }
       // Riquadro mostrato: a ovest e a est si ferma dove finisce il rilievo (data/quote.json), così non resta
-      // una fascia vuota ai lati; a sud il sud del Piemonte, a nord il nord della Svizzera.
-      const RIQUADRO = { ovest: 6.3, est: 10.94, sud: 43.98, nord: 47.75 };
-      // L'altezza segue la larghezza (1,167 = altezza / larghezza del riquadro sulla carta) più 18 px di margine
-      // sopra e sotto. La larghezza massima (706 px, in index.html) tiene l'altezza entro 860 px.
+      // una fascia vuota ai lati; a sud il sud del Piemonte, a nord poco sopra l'ultima stazione (Bärenfall, 47,17°).
+      const RIQUADRO = { ovest: 6.3, est: 10.94, sud: 43.9, nord: 47.35 };
+      // L'altezza segue la larghezza: 1,064 = altezza / larghezza del riquadro sulla carta (cambia se cambia RIQUADRO).
+      // La larghezza massima (808 px, in index.html) tiene l'altezza entro 860 px.
       const W = Math.max(280, box.clientWidth);
-      const H = m.piena ? box.clientHeight : Math.round(W * 1.167 + 36);   // a schermo intero: tutta l'altezza
+      const H = m.piena ? box.clientHeight : Math.round(W * 1.064);   // a schermo intero: tutta l'altezza
       m.svg.attr('height', H).attr('viewBox', `0 0 ${W} ${H}`);
-      const proj = d3.geoMercator().fitExtent([[0, 18], [W, H - 18]], { type: 'MultiPoint', coordinates: [[RIQUADRO.ovest, RIQUADRO.sud], [RIQUADRO.est, RIQUADRO.nord]] });
-      // Fin dove si può trascinare: ai lati mai oltre il rilievo; a schermo intero nemmeno sopra e sotto
-      const [xOvest, yNord] = proj([RIQUADRO.ovest, 47.84]), [xEst, ySud] = proj([RIQUADRO.est, 43.8]);   // bordi di quote.json
-      m.zoom.extent([[0, 0], [W, H]]).translateExtent(m.piena ? [[xOvest, yNord], [xEst, ySud]] : [[0, -H * 0.1], [W, H * 1.1]]);
+      const proj = d3.geoMercator().fitExtent([[0, 0], [W, H]], { type: 'MultiPoint', coordinates: [[RIQUADRO.ovest, RIQUADRO.sud], [RIQUADRO.est, RIQUADRO.nord]] });
+      // Non si trascina mai oltre i bordi del riquadro
+      const [xOvest, yNord] = proj([RIQUADRO.ovest, RIQUADRO.nord]), [xEst, ySud] = proj([RIQUADRO.est, RIQUADRO.sud]);
+      m.zoom.extent([[0, 0], [W, H]]).translateExtent([[xOvest, yNord], [xEst, ySud]]);
       const path = d3.geoPath(proj);
 
       const giro = (g) => {
@@ -565,7 +565,7 @@
       m.place = () => {
         const t = m.t;
         // Cornice: lo schermo ha una forma diversa dalla mappa, quindi avanza spazio. Quattro rettangoli
-        // (sinistra, destra, sopra, sotto) coprono i pezzi senza rilievo; ingrandendo escono dallo schermo.
+        // (sinistra, destra, sopra, sotto) coprono i pezzi fuori dal riquadro; ingrandendo escono dallo schermo.
         const x1 = t.applyX(xOvest), x2 = t.applyX(xEst), y1 = t.applyY(yNord), y2 = t.applyY(ySud);
         m.cornice.selectAll('rect').data(m.piena ? [[0, 0, x1, H], [x2, 0, W - x2, H], [0, 0, W, y1], [0, y2, W, H - y2]] : []).join('rect')
           .attr('fill', '#e3ebf2').attr('x', (r) => r[0]).attr('y', (r) => r[1])
