@@ -52,6 +52,11 @@
 
   dash.draw('mappa', {
     mount: (box) => {
+      // Rilievo ombreggiato: un'immagine normale DIETRO al disegno (svg). Dentro il disegno il browser la
+      // ridisegnava a ogni movimento (0,8 secondi!); così invece la sposta la scheda grafica, senza scatti.
+      const foto = d3.select(box).append('img').attr('class', 'mt-rilievo').attr('alt', '').attr('draggable', 'false')
+        .on('load', () => { made.conFoto = true; dash.draw('mappa'); })
+        .attr('src', 'data/rilievo.webp?v=2026-12-23b');
       const svg = d3.select(box).append('svg').attr('width', '100%');
       // Motivo a scacchi rosso e nero per il grado 5
       const pat = svg.append('defs').append('pattern').attr('id', 'mt-v5')
@@ -70,9 +75,10 @@
       // Gli strati si disegnano nell'ordine: sfondo, zone valanghe, aree di sole, nomi, stazioni (le stazioni restano sopra)
       const base = svg.append('g');                                   // stati
       const rilievo = svg.append('g').attr('pointer-events', 'none');  // fasce di quota
-      const acque = svg.append('g').attr('pointer-events', 'none');    // laghi, fiumi e confini delle regioni
-      const zone = svg.append('g');
-      const sole = svg.append('g').attr('pointer-events', 'none');   // il sole non ha riquadro: il mouse passa sotto
+      // "multiply" = il colore si moltiplica con quello che c'è sotto, come un acquerello: le ombre delle montagne si vedono
+      const zone = svg.append('g').style('mix-blend-mode', 'multiply');
+      const acque = svg.append('g').attr('pointer-events', 'none');    // laghi, fiumi e confini (sopra le zone: restano azzurri)
+      const sole = svg.append('g').attr('pointer-events', 'none').style('mix-blend-mode', 'multiply');   // il sole non ha riquadro: il mouse passa sotto
       const vento = svg.append('g');
       const lbl = svg.append('g').attr('pointer-events', 'none');
       const pts = svg.append('g');
@@ -84,7 +90,7 @@
       const cornice = svg.append('g').attr('pointer-events', 'none');
       const tip = d3.select(box).append('div').attr('class', 'mt-tip').style('display', 'none');
       const zoomBox = d3.select(box).append('div').attr('class', 'mt-zoom');
-      const made = { svg, base, rilievo, acque, zone, sole, vento, lbl, gite, pts, cornice, tip, t: d3.zoomIdentity, fisso: null };
+      const made = { svg, foto, conFoto: false, base, rilievo, acque, zone, sole, vento, lbl, gite, pts, cornice, tip, t: d3.zoomIdentity, fisso: null };
       made.chiudi = () => { made.fisso = null; tip.classed('mt-fisso', false).style('display', 'none'); };
       const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', (ev) => { made.t = ev.transform; if (made.place) made.place(); made.chiudi(); });
       made.zoom = zoom;
@@ -159,18 +165,19 @@
         alpi: { fill: 'rgba(120,135,150,.14)', stroke: 'none', sw: 0 },
         lago: { fill: '#b8d3ea', stroke: '#8fb6d9', sw: 0.5 },
         fiume: { fill: 'none', stroke: '#9cc0e0', sw: 0.8 },
+        bordo_stato: { fill: 'none', stroke: '#7d8794', sw: 1 },
         confine_regione: { fill: 'none', stroke: '#a7adb5', sw: 0.8, dash: '3 3' },
       };
       // Con le fasce di quota la macchia grigia delle Alpi non serve più (coprirebbe i colori)
       const qd = dash.data('quote');
       const conQuote = qd.status === 'ok' && qd.data.length > 0;
       const disegnaStrati = (gruppo, nomi) => gruppo.selectAll('path')
-        .data(nomi.flatMap((s) => strato(s).map((r) => ({ ...r, st: STILI[s] })))).join('path')
+        .data(nomi.flatMap((s) => strato(s === 'bordo_stato' ? 'stato' : s).map((r) => ({ ...r, st: STILI[s] })))).join('path')
         .attr('d', (r) => path(r.g)).attr('fill', (r) => r.st.fill).attr('stroke', (r) => r.st.stroke)
         .attr('stroke-width', (r) => r.st.sw).attr('stroke-dasharray', (r) => r.st.dash || null)
         .attr('vector-effect', 'non-scaling-stroke').attr('stroke-linejoin', 'round');
-      disegnaStrati(m.base, conQuote ? ['stato'] : ['stato', 'alpi']);
-      disegnaStrati(m.acque, ['lago', 'fiume', 'confine_regione']);
+      disegnaStrati(m.base, m.conFoto ? [] : conQuote ? ['stato'] : ['stato', 'alpi']);   // con l'immagine lo sfondo resta trasparente
+      disegnaStrati(m.acque, ['bordo_stato', 'lago', 'fiume', 'confine_regione']);   // bordo_stato = solo la linea, senza sfondo
 
       // ---------------- Fasce di quota (rilievo)
       // Come per le Aree di Sole: d3.contours trasforma la griglia delle quote (data/quote.json)
@@ -185,9 +192,16 @@
           g: giro({ type: 'MultiPolygon', coordinates: c.coordinates.map((poligono) => poligono.map(inGradi)) }),
         }));
       }
-      m.rilievo.selectAll('path').data(conQuote ? m.fasce : [], (a) => a.soglia).join('path')
+      m.rilievo.selectAll('path').data(conQuote && !m.conFoto ? m.fasce : [], (a) => a.soglia).join('path')
         .attr('d', (a) => path(a.g))
         .attr('fill', (a) => FASCE.find((f) => f[0] === a.soglia)[1]);
+
+      // ---------------- Rilievo ombreggiato (data/rilievo.webp, creato da strumenti/crea_rilievo.py)
+      // Finché l'immagine non è arrivata si vedono le fasce di quota. Ha la stessa proiezione della mappa:
+      // basta sapere dove cadono i suoi angoli. Larga 2400 px "veri", si rimpicciolisce con scale().
+      const IMMAGINE = { ovest: 6.28, est: 10.96, sud: 43.88, nord: 47.37, larga: 2400 };
+      const [ix0, iy0] = proj([IMMAGINE.ovest, IMMAGINE.nord]), ix1 = proj([IMMAGINE.est, IMMAGINE.nord])[0];
+      const scalaFoto = (ix1 - ix0) / IMMAGINE.larga;
 
       // Nomi sulla mappa: città e vette principali sempre; località, passi e vette minori
       // (quelli con il campo "zoom" in basemap_alpi.json) solo da quell'ingrandimento in su
@@ -408,8 +422,8 @@
       const zp = m.zone.selectAll('path').data(zoneDati, (z) => z.zona).join('path')
         .attr('d', (z) => path(z.g))
         .attr('fill', (z) => z.b ? V_COLORI[z.b.grado] : V_GRIGIO)
-        .attr('fill-opacity', (z) => z.b ? 0.5 : 0.35)
-        .attr('stroke', 'rgba(60,60,60,.55)').attr('stroke-width', 0.7)
+        .attr('fill-opacity', (z) => z.b ? 0.5 : 0.3)
+        .attr('stroke', 'rgba(45,52,64,.6)').attr('stroke-width', 0.8)
         .attr('vector-effect', 'non-scaling-stroke').attr('stroke-linejoin', 'round')
         .style('cursor', 'pointer');
       zp.on('mouseenter', (ev, z) => showZona(ev, z, false)).on('mousemove', (ev, z) => showZona(ev, z, false))
@@ -570,6 +584,7 @@
         m.cornice.selectAll('rect').data(m.piena ? [[0, 0, x1, H], [x2, 0, W - x2, H], [0, 0, W, y1], [0, y2, W, H - y2]] : []).join('rect')
           .attr('fill', '#e3ebf2').attr('x', (r) => r[0]).attr('y', (r) => r[1])
           .attr('width', (r) => Math.max(0, r[2])).attr('height', (r) => Math.max(0, r[3]));
+        m.foto.style('transform', `translate(${t.applyX(ix0)}px, ${t.applyY(iy0)}px) scale(${scalaFoto * t.k})`);
         m.base.attr('transform', t.toString());
         m.rilievo.attr('transform', t.toString());
         m.acque.attr('transform', t.toString());

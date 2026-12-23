@@ -148,6 +148,10 @@
   .mt-opt { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); cursor: pointer; margin-bottom: var(--cds-gap-sm); }
   .mt-mapbox { position: relative; max-width: 808px; min-height: 20rem; margin-inline: auto; border-radius: var(--cds-radius); overflow: hidden; background: #dfe9f2; touch-action: none; }
   .mt-mapbox svg { display: block; cursor: grab; }
+  /* Rilievo dietro al disegno: will-change dice al browser di tenerlo pronto nella scheda grafica */
+  .mt-mapbox { isolation: isolate; }
+  .mt-mapbox > .mt-rilievo { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; pointer-events: none; }
+  .mt-mapbox > svg { position: relative; }
   .mt-mapbox svg:active { cursor: grabbing; }
   .mt-zoom { position: absolute; right: var(--cds-pad-sm); top: var(--cds-pad-sm); display: flex; flex-direction: column; gap: 4px; z-index: 2; }
   .mt-zoom button { font: inherit; font-size: 1rem; width: 2rem; height: 2rem; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; line-height: 1; }
@@ -368,7 +372,7 @@
         </div>
       </div>
       <div class="mt-mapbox" data-draw="mappa" data-source="mappa_stazioni basemap valanghe zone_valanghe sole vento gite tempi_auto"></div>
-      <p class="mt-foot">Posizione delle stazioni dalle anagrafiche ARPA Piemonte, ARPA Lombardia (dati.lombardia.it), Centro Funzionale VdA e SLF. Stazioni svizzere: dati di <a href="https://www.slf.ch" target="_blank" rel="noopener noreferrer">WSL Institute for Snow and Avalanche Research SLF</a> (licenza <a href="https://creativecommons.org/licenses/by/4.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>). Confini e laghi: Natural Earth e openpolis; confini dei cantoni svizzeri © swisstopo (tramite geoBoundaries). Fasce di quota: modello del terreno Copernicus DEM GLO-90 (© DLR e Airbus, fornito dal programma Copernicus dell'Unione Europea) tramite Open-Meteo, su una griglia di circa 4 km: le valli strette non si vedono. Nomi di località, passi e vette: GeoNames (geonames.org, licenza CC BY 4.0); compaiono ingrandendo la mappa.
+      <p class="mt-foot">Posizione delle stazioni dalle anagrafiche ARPA Piemonte, ARPA Lombardia (dati.lombardia.it), Centro Funzionale VdA e SLF. Stazioni svizzere: dati di <a href="https://www.slf.ch" target="_blank" rel="noopener noreferrer">WSL Institute for Snow and Avalanche Research SLF</a> (licenza <a href="https://creativecommons.org/licenses/by/4.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>). Confini e laghi: Natural Earth e openpolis; confini dei cantoni svizzeri © swisstopo (tramite geoBoundaries). Rilievo ombreggiato: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Terrain Tiles</a> (Mapzen), quote EU-DEM prodotte con dati e informazioni Copernicus finanziati dall'Unione Europea, SRTM e GMTED2010 (U.S. Geological Survey), ETOPO1 (NOAA) e © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich; mentre si carica si vedono le fasce di quota Copernicus DEM GLO-90 (© DLR e Airbus, programma Copernicus dell'Unione Europea) tramite Open-Meteo. Nomi di località, passi e vette: GeoNames (geonames.org, licenza CC BY 4.0); compaiono ingrandendo la mappa.
         Pericolo valanghe: bollettino AINEVA (bollettini.aineva.it, licenza CC BY), una volta al giorno verso le 17:00 per il giorno dopo; per la Svizzera bollettino dell'<a href="https://www.slf.ch/it/bollettino-valanghe-e-situazione-nivologica/" target="_blank" rel="noopener noreferrer">SLF</a> (licenza CC BY 4.0), alle 17:00 per il giorno dopo con un aggiornamento alle 08:00; ogni zona ha il colore del grado più alto della giornata, il dettaglio per quota è nel riquadro della zona. Confini delle zone: EAWS. Il bollettino non sostituisce la valutazione sul posto.
         Aree di Sole: previsioni Open-Meteo (open-meteo.com, licenza CC BY 4.0) su una griglia di circa 20 km, aggiornate una volta al giorno; si usano due previsioni delle ore 9-16: il tempo con il sole che arriva a terra e il cielo sereno (100 meno la copertura nuvolosa media, velature comprese). Pieno sole = sole almeno l'80% del tempo e sereno almeno il 70%; sole = sole almeno il 60% e sereno almeno il 50%; sole velato = sole almeno il 60% ma sereno sotto il 50%; sole a tratti = sole tra il 30% e il 59% del tempo; sotto il 30% nessun colore.
         Gite: itinerari di <a href="https://www.camptocamp.org" target="_blank" rel="noopener noreferrer">camptocamp.org</a> (licenza <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>), un segnaposto per ogni punto di partenza. Tempi in auto dal centro di Lissone, Milano e Zurigo calcolati con <a href="https://project-osrm.org" target="_blank" rel="noopener noreferrer">OSRM</a> sulle strade di <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a> (ODbL), senza traffico.
@@ -1175,7 +1179,7 @@
   });
 </script>
 <script src="voto.js?v=2026-12-17b"></script>
-<script src="mappa.js?v=2026-12-22e"></script>
+<script src="mappa.js?v=2026-12-23d"></script>
 
 </div>
 <script>dash._avvia();</script>
