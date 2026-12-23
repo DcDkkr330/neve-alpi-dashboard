@@ -14,7 +14,7 @@
      invece di usare la copia vecchia che tiene in memoria (cache). -->
 <link rel="stylesheet" href="tema.css?v=2026-12-07">
 <script src="d3.min.js"></script>
-<script src="dash-locale.js?v=2026-12-23c"></script>
+<script src="dash-locale.js?v=2026-12-23d"></script>
 </head>
 <body>
 <div id="dash-root" lang="it">
@@ -389,7 +389,7 @@
           </div>
         </div>
       </div>
-      <div class="mt-mapbox" data-draw="mappa" data-source="mappa_stazioni basemap valanghe zone_valanghe sole vento gite tempi_auto tracce"></div>
+      <div class="mt-mapbox" data-draw="mappa" data-source="mappa_stazioni basemap valanghe zone_valanghe sole vento gite tempi_auto tracce tracce_punti"></div>
       <p class="mt-foot">Posizione delle stazioni dalle anagrafiche ARPA Piemonte, ARPA Lombardia (dati.lombardia.it), Centro Funzionale VdA e SLF. Stazioni svizzere: dati di <a href="https://www.slf.ch" target="_blank" rel="noopener noreferrer">WSL Institute for Snow and Avalanche Research SLF</a> (licenza <a href="https://creativecommons.org/licenses/by/4.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>). Confini e laghi: Natural Earth e openpolis; confini dei cantoni svizzeri © swisstopo (tramite geoBoundaries). Rilievo ombreggiato: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Terrain Tiles</a> (Mapzen), quote EU-DEM prodotte con dati e informazioni Copernicus finanziati dall'Unione Europea, SRTM e GMTED2010 (U.S. Geological Survey), ETOPO1 (NOAA) e © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich; mentre si carica si vedono le fasce di quota Copernicus DEM GLO-90 (© DLR e Airbus, programma Copernicus dell'Unione Europea) tramite Open-Meteo. Nomi di località, passi e vette: GeoNames (geonames.org, licenza CC BY 4.0); compaiono ingrandendo la mappa.
         Pericolo valanghe: bollettino AINEVA (bollettini.aineva.it, licenza CC BY), una volta al giorno verso le 17:00 per il giorno dopo; per la Svizzera bollettino dell'<a href="https://www.slf.ch/it/bollettino-valanghe-e-situazione-nivologica/" target="_blank" rel="noopener noreferrer">SLF</a> (licenza CC BY 4.0), alle 17:00 per il giorno dopo con un aggiornamento alle 08:00; ogni zona ha il colore del grado più alto della giornata, il dettaglio per quota è nel riquadro della zona. Confini delle zone: EAWS. Il bollettino non sostituisce la valutazione sul posto.
         Aree di Sole: previsioni Open-Meteo (open-meteo.com, licenza CC BY 4.0) su una griglia di circa 20 km, aggiornate una volta al giorno; si usano due previsioni delle ore 9-16: il tempo con il sole che arriva a terra e il cielo sereno (100 meno la copertura nuvolosa media, velature comprese). Pieno sole = sole almeno l'80% del tempo e sereno almeno il 70%; sole = sole almeno il 60% e sereno almeno il 50%; sole velato = sole almeno il 60% ma sereno sotto il 50%; sole a tratti = sole tra il 30% e il 59% del tempo; sotto il 30% nessun colore.
@@ -829,9 +829,17 @@
     const t = dash.data('tracce');
     el.textContent = '';
     if (t.status !== 'ok' || !t.data.length) return;
-    el.append('Tracce delle gite: uscite di camptocamp.org, mostrate intere e senza gli orari di passaggio: ');
-    t.data.forEach((x, i) => el.append(i ? '; ' : '', window.mtLinkEsterno(x.url, x.titolo), ' di ' + x.autore));
-    el.append(' (', window.mtLinkEsterno(t.data[0].url_licenza, t.data[0].licenza), ').');
+    const itin = t.data.find((x) => !x.autore), usc = t.data.filter((x) => x.autore);
+    el.append('Tracce delle gite da camptocamp.org.');
+    if (itin) el.append(' Quelle degli itinerari sono contenuto collaborativo (', window.mtLinkEsterno(itin.url_licenza, itin.licenza), '), alleggerite dei punti superflui.');
+    if (usc.length) {
+      el.append(' Quelle delle uscite sono dei loro autori (', window.mtLinkEsterno(usc[0].url_licenza, usc[0].licenza), '), mostrate intere e senza gli orari di passaggio: autore e link si leggono cliccando la traccia. ');
+      // Elenco richiudibile: con tanti autori occuperebbe mezza pagina
+      const d = document.createElement('details'), tit = document.createElement('summary');
+      tit.textContent = 'Autori delle tracce delle uscite';
+      d.append(tit, [...new Set(usc.map((x) => x.autore))].sort((a, z) => a.localeCompare(z, 'it')).join(', ') + '.');
+      el.append(d);
+    }
   });
   const casellaTracce = document.querySelector('.mt-mostra-tracce');
   window.mtMostraTracce = false;   // tutte le tracce insieme sulla mappa
@@ -1213,7 +1221,7 @@
   });
 </script>
 <script src="voto.js?v=2026-12-17b"></script>
-<script src="mappa.js?v=2026-12-23q"></script>
+<script src="mappa.js?v=2026-12-23u"></script>
 
 </div>
 <script>dash._avvia();</script>

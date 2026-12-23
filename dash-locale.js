@@ -25,7 +25,9 @@
     quote:               { file: 'data/quote.json',               tipo: 'righe' },  // quote del terreno (rilievo)
     tempi_auto:          { file: 'data/tempi_auto.json',          tipo: 'righe' },  // minuti in auto alle partenze (OSRM)
     neve_modello:        { file: 'data/neve_modello.json',        tipo: 'righe' },  // neve del modello alle partenze (Open-Meteo)
-    tracce:              { file: 'data/tracce.json',              tipo: 'righe' },  // tracce di alcune gite (uscite Camptocamp, CC BY-NC-ND)
+    tracce:              { file: 'data/tracce.json',              tipo: 'righe' },  // elenco delle gite con una traccia (Camptocamp)
+    // suDomanda: file grande, si scarica solo quando serve, con dash.refresh('tracce_punti')
+    tracce_punti:        { file: 'data/tracce_punti.json',        tipo: 'righe', suDomanda: true },  // i percorsi
   };
 
   const stato = {};      // id -> {status, data, message}
@@ -108,7 +110,7 @@
     refresh(id) { carica(id).then(disegnaTutto); },
     params() { return {}; }, setParams() {}, resetParams() {},
     async _avvia() {
-      await Promise.all(Object.keys(FONTI).map(carica));
+      await Promise.all(Object.keys(FONTI).filter((id) => !FONTI[id].suDomanda).map(carica));
       disegnaTutto();
     },
   };

@@ -98,7 +98,7 @@
       const barra = d3.select(box).append('div').attr('class', 'mt-barra-traccia').style('display', 'none');
       const zoomBox = d3.select(box).append('div').attr('class', 'mt-zoom');
       const made = { svg, fotoTraccia, traccia, toccoTracce, barra, tracciaAperta: null, foto, conFoto: false, base, rilievo, acque, zone, sole, vento, lbl, gite, pts, cornice, tip, t: d3.zoomIdentity, fisso: null };
-      made.chiudi = () => { made.fisso = null; tip.classed('mt-fisso', false).style('display', 'none'); };
+      made.chiudi = () => { made.fisso = null; tip.classed('mt-fisso', false).style('display', 'none'); tip.style('max-height', null).style('overflow-y', null); };
       const zoom = d3.zoom().scaleExtent([1, 14]).on('zoom', (ev) => { made.t = ev.transform; if (made.place) made.place(); made.chiudi(); });
       made.zoom = zoom;
       svg.call(zoom).on('dblclick.zoom', null);
@@ -515,9 +515,14 @@
       }
       const punti = [...perPunto.values()].sort((a, z) => z.lat - a.lat);   // da nord a sud: quelli più a sud stanno sopra
       const MAX_ELENCO = 12;   // oltre, il riquadro diventerebbe troppo lungo
+      // Di chi è la traccia: in piccolo, ma obbligatorio per le licenze
+      const firmaTraccia = (dove, tr) => dove.append('div').attr('class', 'mt-autore').text(tr.autore ? 'Traccia di ' + tr.autore + ' · ' : 'Traccia dell’itinerario · ')
+        .node().append(window.mtLinkEsterno(tr.url, 'camptocamp.org'), ' · ', window.mtLinkEsterno(tr.url_licenza, tr.licenza));
       const showGita = (ev, p, fisso) => {
         if (m.fisso && !fisso) return;
         const t = m.tip; t.style('display', null).classed('mt-fisso', !!fisso).html('');
+        // Cliccando dove passano tante tracce l'elenco è lungo: scorre dentro la mappa. Quello dei pin resta com'era
+        t.style('max-height', p.daTraccia ? (H - 16) + 'px' : null).style('overflow-y', p.daTraccia ? 'auto' : null);
         m.fisso = fisso ? 'gita ' + p.chiave : null;
         if (fisso) t.append('button').attr('type', 'button').attr('class', 'mt-chiudi').attr('aria-label', 'Chiudi').text('×').on('click', (e) => { e.stopPropagation(); m.chiudi(); });
         t.append('div').attr('class', 'mt-t1').text('Partenza: ' + (p.partenza || 'senza nome'));
@@ -542,6 +547,7 @@
           const tr = fisso ? tracce.find((x) => x.gita === r.id) : null;
           if (tr) li.append('button').attr('type', 'button').attr('class', 'mt-chip mt-btn-traccia').text(testoTraccia(m.tracciaAperta === tr))
             .on('click', (e) => { e.stopPropagation(); if (m.tracciaAperta === tr) m.chiudiTraccia(); else m.apriTraccia(tr); });
+          if (tr && p.daTraccia) firmaTraccia(li, tr);   // cliccando la linea si legge subito di chi è
         });
         if (p.gite.length > MAX_ELENCO) t.append('div').attr('class', 'mt-t2').text('…e altre ' + (p.gite.length - MAX_ELENCO) + ': cercale nella tab Gite.');
         if (fisso) {
@@ -559,27 +565,62 @@
       const tA = m.tracciaAperta;
       // Con la casellina "Mostra tracce" si disegnano tutte quelle delle gite scelte coi filtri; se no solo quella aperta
       const tutte = !!window.mtMostraTracce;
-      const visibili = new Set(punti.flatMap((p) => p.gite.map((r) => r.id)));
-      const mostrate = tracce.filter((x) => x === tA || (tutte && visibili.has(x.gita)));
+      const visibili = new Set(tutte && window.mtMostraGite && gd.status === 'ok' ? window.mtFiltraGite(gd.data).map((r) => r.id) : []);   // anche le gite senza segnaposto
+      const scelteT = tracce.filter((x) => x === tA || (tutte && visibili.has(x.gita)));
+      // I percorsi pesano: si scaricano la prima volta che servono; quando arrivano la mappa si ridisegna da sola
+      const pp = dash.data('tracce_punti');
+      const percorsi = pp.status === 'ok' ? pp.data[0] : null;
+      if (scelteT.length && !percorsi && !m.chiestiPercorsi) { m.chiestiPercorsi = true; dash.refresh('tracce_punti'); }
+      const mostrate = percorsi ? scelteT.filter((x) => percorsi[x.punti]) : [];
+      // Una traccia può avere più tratti staccati: una "MultiLineString" li disegna senza unirli
+      const lineaDi = (x) => ({ type: 'MultiLineString', coordinates: percorsi[x.punti].map((tratto) => tratto.map((p) => [p[0], p[1]])) });
+      // Centinaia di tracce rallentano la mappa. Due rimedi, solo per il disegno (i dati restano interi):
+      //  1. da lontano si saltano i punti che sullo schermo cadono a meno di 0,8 pixel dal precedente: non si vedrebbero;
+      //  2. si disegnano solo le tracce che si trovano dentro lo schermo (vedi m.place).
+      if (m.lineeW !== W) { m.lineeW = W; m.lineeT = new Map(); }   // posizioni calcolate una volta sola, finché la mappa non cambia
+      const preparaT = (x) => {
+        if (!m.lineeT.has(x.punti)) {
+          const tratti = percorsi[x.punti].map((tratto) => tratto.map(proj)), tutti = tratti.flat();
+          m.lineeT.set(x.punti, { tratti, x0: d3.min(tutti, (p) => p[0]), x1: d3.max(tutti, (p) => p[0]), y0: d3.min(tutti, (p) => p[1]), y1: d3.max(tutti, (p) => p[1]), livelli: {} });
+        }
+        return m.lineeT.get(x.punti);
+      };
+      const livello = () => 2 ** Math.ceil(Math.log2(Math.max(1, m.t.k)));   // 1, 2, 4... 128: il disegno cambia solo passando da uno all'altro
+      const disegnoDi = (x, liv) => {
+        const g = preparaT(x);
+        if (!g.livelli[liv]) {
+          const min = 0.8 / liv;
+          g.livelli[liv] = g.tratti.map((tratto) => {
+            let u = tratto[0], d = 'M' + u[0].toFixed(3) + ',' + u[1].toFixed(3);
+            tratto.forEach((p, i) => { if (i && (i === tratto.length - 1 || liv >= 64 || Math.hypot(p[0] - u[0], p[1] - u[1]) >= min)) { u = p; d += 'L' + p[0].toFixed(3) + ',' + p[1].toFixed(3); } });
+            return d;
+          }).join('');
+        }
+        return g.livelli[liv];
+      };
       // Con tutte le tracce accese il pulsante non mostra o nasconde la linea: ci porta sopra e poi torna indietro
       const testoTraccia = (aperta) => tutte ? (aperta ? 'Torna alla mappa' : 'Vai alla traccia') : (aperta ? 'Nascondi la traccia' : 'Mostra la traccia');
       m.barra.select('button').text(testoTraccia(true));
       // La stessa linea due volte: sotto bianca e larga, sopra colorata, così si legge su ogni sfondo
-      const linee = m.traccia.selectAll('path.mt-linea').data(mostrate.flatMap((x) => [{ x, sopra: false }, { x, sopra: true }]), (l) => l.x.gita + (l.sopra ? ' sopra' : ' sotto'))
-        .join((e) => e.insert('path', 'g.mt-segno')).attr('class', 'mt-linea')
-        .attr('d', (l) => path({ type: 'LineString', coordinates: l.x.punti.map((p) => [p[0], p[1]]) })).attr('fill', 'none').attr('stroke', (l) => l.sopra ? '#d6006e' : '#fff')
+      const gLinee = m.traccia.selectAll('g.mt-linee').data([0]).join((e) => e.insert('g', ':first-child').attr('class', 'mt-linee'));
+      const linee = gLinee.selectAll('path.mt-linea').data(mostrate.flatMap((x) => [{ x, sopra: false }, { x, sopra: true }]), (l) => l.x.gita + (l.sopra ? ' sopra' : ' sotto'))
+        .join('path').attr('class', 'mt-linea').style('stroke-width', (l) => l.sopra ? 'var(--sp)' : 'calc(var(--sp) * 2)')
+        .attr('fill', 'none').attr('stroke', (l) => l.sopra ? '#d6006e' : '#fff')
         .attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round').attr('vector-effect', 'non-scaling-stroke');
       // Clic su una traccia: lo stesso riquadro dei segnaposto, ma con la sola gita di quella traccia.
       // La linea è sottile: sopra c'è una fascia invisibile larga 18 pixel, facile da toccare anche col dito.
       const clicTraccia = (ev, x) => {
-        const r = gd.status === 'ok' ? gd.data.find((g) => g.id === x.gita) : null;
+        const gitaDi = (y) => gd.status === 'ok' ? gd.data.find((g) => g.id === y.gita) : null;
+        const r = gitaDi(x);
         if (!r) return;
         ev.stopPropagation();
-        const p = { chiave: 'traccia ' + r.id, lat: r.lat, lon: r.lon, partenza: r.partenza, gite: [r] };
+        // Dove più tracce passano nello stesso punto si elencano tutte quelle con la stessa partenza
+        const sotto = document.elementsFromPoint(ev.clientX, ev.clientY).filter((e) => e.parentNode === m.toccoTracce.node()).map((e) => gitaDi(d3.select(e).datum()));
+        const gite = [r, ...sotto.filter((g) => g && g !== r && g.lat === r.lat && g.lon === r.lon)];
+        const p = { chiave: 'traccia ' + gite.map((g) => g.id).join(' '), lat: r.lat ?? x.partenza[1], lon: r.lon ?? x.partenza[0], partenza: r.partenza, gite, daTraccia: true };
         if (m.fisso === 'gita ' + p.chiave) m.chiudi(); else { m.fisso = null; showGita(ev, p, true); }
       };
       const tocchi = m.toccoTracce.selectAll('path').data(mostrate, (x) => x.gita).join('path')
-        .attr('d', (x) => path({ type: 'LineString', coordinates: x.punti.map((p) => [p[0], p[1]]) }))
         .attr('fill', 'none').attr('stroke', 'transparent').attr('stroke-width', 18).attr('vector-effect', 'non-scaling-stroke')
         .attr('pointer-events', 'stroke').style('cursor', 'pointer').on('click', clicTraccia);
       // Le tracce sono piccole: quando se ne vede almeno una si può ingrandire molto di più.
@@ -589,10 +630,10 @@
         m.zoom.scaleExtent([1, max]);
         if (m.t.k > max) m.svg.call(m.zoom.scaleTo, max);
       };
-      const cima = tA ? tA.punti.reduce((a, p) => p[2] > a[2] ? p : a) : null;
       const segniT = m.traccia.selectAll('g.mt-segno').data(tA ? [
-        { testo: 'Partenza ' + migliaia(tA.punti[0][2]) + ' m', xy: proj(tA.punti[0]), d: d3.symbol(d3.symbolCircle, 90)() },
-        { testo: 'Punto più alto ' + migliaia(cima[2]) + ' m', xy: proj(cima), d: 'M0,-7L6.5,5L-6.5,5Z' }] : []).join((e) => {
+        { testo: 'Partenza' + (tA.partenza[2] ? ' ' + migliaia(tA.partenza[2]) + ' m' : ''), xy: proj(tA.partenza), d: d3.symbol(d3.symbolCircle, 90)() },
+        // qualche itinerario è disegnato a mano e non ha le quote: niente punto più alto
+        ...(tA.cima ? [{ testo: 'Punto più alto ' + migliaia(tA.cima[2]) + ' m', xy: proj(tA.cima), d: 'M0,-7L6.5,5L-6.5,5Z' }] : [])] : []).join((e) => {
         const gg = e.append('g').attr('class', 'mt-segno');
         gg.append('path').attr('fill', '#d6006e').attr('stroke', '#fff').attr('stroke-width', 1.5);
         gg.append('text').attr('text-anchor', 'middle').attr('y', -15).attr('font-size', 12).attr('font-weight', 600).attr('fill', '#7a0040')
@@ -602,7 +643,7 @@
       segniT.select('path').attr('d', (s) => s.d);
       segniT.select('text').text((s) => s.testo).attr('y', (s) => s.testo.startsWith('Partenza') ? -26 : -15);   // la partenza più in alto: sotto c'è il segnaposto verde
       const K_VICINO = 35;   // da questo ingrandimento compare lo sfondo dettagliato sotto ogni traccia
-      const sfondi = mostrate.map((x) => {
+      const sfondi = mostrate.filter((x) => x.rilievo).map((x) => {
         const r = x.rilievo, [x0, y0] = proj([r.ovest, r.nord]), [x1, y1] = proj([r.est, r.sud]);
         return { x, x0, y0, x1, y1, scala: (x1 - x0) / r.larga };
       });
@@ -611,22 +652,27 @@
         m.tracciaAperta = tr;
         dash.draw('mappa');
         m.limiteZoom();
-        // Zoom che fa entrare tutta la traccia nella mappa, con un po' di margine
-        const [[ax, ay], [bx, by]] = path.bounds({ type: 'LineString', coordinates: tr.punti.map((p) => [p[0], p[1]]) });
-        const k = Math.min(150, 0.68 * Math.min(W / (bx - ax), H / (by - ay)));
-        m.svg.call(m.zoom.transform, d3.zoomIdentity.translate(W / 2 - k * (ax + bx) / 2, H / 2 - k * (ay + by) / 2).scale(k));
-        const km = d3.sum(d3.pairs(tr.punti), ([a, b]) => d3.geoDistance(a, b) * 6371);
+        // I percorsi si scaricano la prima volta: l'inquadratura si fa appena arrivano (vedi in fondo al disegno)
+        m.daInquadrare = tr;
+        if (percorsi) m.inquadra();
         m.barra.style('display', null).html('');
         m.barra.append('b').text(tr.titolo);
-        m.barra.append('div').text(fmt(km) + ' km · salita ' + migliaia(tr.salita) + ' m · quota massima ' + migliaia(d3.max(tr.punti, (p) => p[2])) + ' m');
-        // Autore, uscita originale e licenza: in piccolo, ma obbligatori (CC BY-NC-ND)
-        const f = m.barra.append('div').attr('class', 'mt-autore').text('Traccia di ' + tr.autore + ' · ');
-        f.node().append(window.mtLinkEsterno(tr.url, 'camptocamp.org'), ' · ', window.mtLinkEsterno(tr.url_licenza, tr.licenza));
+        m.barra.append('div').text([fmt(tr.km) + ' km', tr.salita ? 'salita ' + migliaia(tr.salita) + ' m' : null, tr.cima ? 'quota massima ' + migliaia(tr.cima[2]) + ' m' : null].filter(Boolean).join(' · '));
+        firmaTraccia(m.barra, tr);
         m.barra.append('button').attr('type', 'button').attr('class', 'mt-chip').text(testoTraccia(true)).on('click', () => m.chiudiTraccia());
+      };
+      // Zoom che fa entrare tutta la traccia nella mappa, con un po' di margine
+      m.inquadra = () => {
+        const tr = m.daInquadrare;
+        if (!tr || !percorsi) return;
+        m.daInquadrare = null;
+        const [[ax, ay], [bx, by]] = path.bounds(lineaDi(tr));
+        const k = Math.min(150, 0.68 * Math.min(W / (bx - ax), H / (by - ay)));
+        m.svg.call(m.zoom.transform, d3.zoomIdentity.translate(W / 2 - k * (ax + bx) / 2, H / 2 - k * (ay + by) / 2).scale(k));
       };
       // Toglie la traccia e torna alla vista di prima (dal riquadro della partenza o dalla scheda in basso)
       m.chiudiTraccia = () => {
-        m.tracciaAperta = null; m.barra.style('display', 'none');
+        m.tracciaAperta = null; m.daInquadrare = null; m.barra.style('display', 'none');
         m.svg.call(m.zoom.transform, m.tPrima);
         dash.draw('mappa');
       };
@@ -690,8 +736,17 @@
         m.zone.attr('opacity', tA || (vicino && mostrate.length) ? 0.45 : null);   // zone valanghe più chiare: si legge il terreno
         // Da lontano le linee sono più sottili, se no una traccia di pochi pixel diventa una macchia
         const spessore = Math.min(3, 1.6 + t.k * 0.07);
-        tocchi.attr('transform', t.toString());
-        linee.attr('transform', t.toString()).attr('stroke-width', (l) => l.sopra ? spessore : spessore * 2);
+        const liv = livello();
+        const dentro = (x) => { const g = preparaT(x); return x === tA || (t.applyX(g.x1) > -20 && t.applyX(g.x0) < W + 20 && t.applyY(g.y1) > -20 && t.applyY(g.y0) < H + 20); };
+        const aggiorna = (nodo, x) => {
+          const si = dentro(x);
+          if (nodo.__si !== si) { nodo.__si = si; nodo.style.display = si ? '' : 'none'; }
+          if (si && nodo.__liv !== liv + ' ' + W) { nodo.__liv = liv + ' ' + W; nodo.setAttribute('d', disegnoDi(x, liv)); }
+        };
+        linee.each(function (l) { aggiorna(this, l.x); });
+        tocchi.each(function (x) { aggiorna(this, x); });
+        m.toccoTracce.attr('transform', t.toString());
+        gLinee.attr('transform', t.toString()).style('--sp', spessore + 'px');   // spostamento e spessore una volta per tutte
         segniT.attr('transform', (s) => `translate(${t.apply(s.xy)})`);
         // Vicino ai bordi la scritta si sposta verso l'interno, se no verrebbe tagliata
         segniT.select('text').attr('x', (s) => {
@@ -722,6 +777,7 @@
       };
       m.limiteZoom();
       m.place();
+      if (percorsi) m.inquadra();   // traccia chiesta prima che arrivassero i percorsi
     },
   });
 })();
