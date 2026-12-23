@@ -1,6 +1,8 @@
 (() => {
   // I 6 colori dei cerchi, dal meno al più: [sfondo, numero]
   const COLORI = [['#eef2f6', '#4a5a6e'], ['#cfe6fb', '#0c4f8f'], ['#8cc6f5', '#08345f'], ['#3d93e6', '#ffffff'], ['#1b56c4', '#ffffff'], ['#3b1d8f', '#ffffff']];
+  // Raggio del cerchio (in pixel) per le stesse 6 fasce: poca neve = piccolo, tanta neve = grande
+  const RAGGI = [7.5, 8.5, 9.5, 10.5, 12, 13.5];
   // Cosa mostra il numero nei cerchi (pulsanti "Nei cerchi", window.mtMisura):
   //   campo = colonna della tabella da leggere; dubbio = campo con il motivo se il valore è sospetto;
   //   soglie = dove cambia il colore (gli stessi 6 colori; la neve al suolo ha valori più grandi, quindi soglie sue)
@@ -228,7 +230,10 @@
       const rows = g.status === 'ok' ? window.mtFiltra(g.data).filter((r) => r.lat !== null) : [];
       // Il numero nel cerchio (r.valore) dipende dal pulsante scelto: neve 72h, 24h o al suolo
       const misura = MISURE[window.mtMisura] || MISURE.h72;
-      const colore = (v) => COLORI[misura.soglie.findIndex((s) => v < s)];
+      const fasciaNeve = (v) => misura.soglie.findIndex((s) => v < s);   // in quale delle 6 fasce cade il valore (0-5)
+      const colore = (v) => COLORI[fasciaNeve(v)];
+      const piccola = W < 500;   // mappa stretta (telefono): cerchi più piccoli del 18%, se no coprono tutto
+      const raggio = (r) => r.vuota ? (r.vento_forte ? 4 : 3) : RAGGI[fasciaNeve(r.valore)] * (piccola ? 0.82 : 1);
       const conValore = rows.map((r) => {
         const v = r[misura.campo];
         return { ...r, valore: v === null || v === undefined ? null : Math.max(0, Math.round(v)), dubbio: r[misura.dubbio] };
@@ -553,7 +558,9 @@
 
       const st = m.pts.selectAll('g.mt-st').data(dati, (r) => r.chiave).join((e) => {
         const gg = e.append('g').attr('class', 'mt-st').style('cursor', 'pointer');
-        gg.append('circle');
+        gg.append('circle').attr('class', 'mt-tocco').attr('fill', 'transparent');   // area da toccare, invisibile
+        gg.append('circle').attr('class', 'mt-ombra').attr('cy', 1.2).attr('fill', 'rgba(20,35,60,.32)').attr('pointer-events', 'none');
+        gg.append('circle').attr('class', 'mt-cerchio');
         gg.append('text').attr('text-anchor', 'middle').attr('dy', '0.35em').attr('font-weight', 600).attr('pointer-events', 'none');
         return gg;
       });
@@ -562,18 +569,21 @@
         .on('mouseleave', () => { if (!m.fisso) m.tip.style('display', 'none'); })
         .on('click', (ev, r) => { ev.stopPropagation(); if (m.fisso === r.chiave) m.chiudi(); else { m.fisso = null; showTip(ev, r, true); } });
       // Bordo del cerchio: rosso se la raffica (oggi o nelle 72h) supera 30 km/h, arancione se il valore
-      // della neve è sospetto, altrimenti grigio-blu. Il tratteggio dice "sospetto" anche quando il bordo è rosso.
+      // della neve è sospetto, altrimenti bianco. Il tratteggio dice "sospetto" anche quando il bordo è rosso.
       const ROSSO_VENTO = '#ff3b3b';   // lo stesso rosso delle raffiche nella tabella
-      st.select('circle')
-        .attr('r', (r) => r.vuota ? (r.vento_forte ? 4 : 3) : (r.valore >= 100 ? 12.5 : 10.5))
+      st.select('.mt-tocco').attr('r', (r) => r.vuota ? raggio(r) : Math.max(raggio(r), 10.5));   // i piccoli si toccano come prima
+      // Ombra: un cerchio scuro appena più grande e più in basso (un vero filtro sfocato rallenterebbe la mappa)
+      st.select('.mt-ombra').attr('r', (r) => r.vuota ? 0 : raggio(r) + (r.vento_forte ? 1.9 : 1.4));
+      st.select('.mt-cerchio')
+        .attr('r', raggio)
         // riempimento: verde se la stazione ha tanta neve e poco vento (r.verde, calcolato in index.html),
         // altrimenti il blu del valore scelto
         .attr('fill', (r) => r.vuota ? 'var(--cds-chart-muted)' : r.verde ? VERDE[0] : colore(r.valore)[0])
-        .attr('stroke', (r) => r.vento_forte ? ROSSO_VENTO : r.vuota ? 'none' : r.dubbio ? '#e0731a' : 'rgba(20,40,70,.45)')
-        .attr('stroke-width', (r) => r.vento_forte ? 2.5 : r.dubbio ? 2 : 1)
+        .attr('stroke', (r) => r.vento_forte ? ROSSO_VENTO : r.vuota ? 'none' : r.dubbio ? '#e0731a' : '#ffffff')
+        .attr('stroke-width', (r) => r.vento_forte ? 2.5 : r.dubbio ? 2 : 1.3)
         .attr('stroke-dasharray', (r) => r.dubbio ? '3 2' : null);
       st.select('text').text((r) => r.vuota ? '' : String(r.valore))
-        .attr('font-size', (r) => r.valore >= 100 ? 10 : 11)
+        .attr('font-size', (r) => r.vuota ? 0 : r.valore >= 100 ? (piccola ? 8 : raggio(r) > 11 ? 10.5 : 9.5) : Math.max(8, Math.min(12, raggio(r) + 1.5)))
         .attr('fill', (r) => r.vuota ? 'none' : r.verde ? VERDE[1] : colore(r.valore)[1]);
 
       m.place = () => {

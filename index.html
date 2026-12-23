@@ -130,6 +130,10 @@
 
   /* Mappa */
   .mt-mlegend i { width: 1rem; height: 1rem; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }
+  /* Le 6 fasce della neve: grandi come i cerchi sulla mappa (RAGGI in mappa.js), centrati in uno spazio fisso */
+  .mt-mlegend i.mt-f { width: 29px; height: 29px; border: none; background-color: transparent; background-image: radial-gradient(circle closest-side, var(--c) calc(var(--r) - .5px), rgba(20,35,60,.45) var(--r), rgba(20,35,60,.45) calc(var(--r) + .5px), transparent calc(var(--r) + 1px)); margin-block: -6px; }
+  /* Larghezza minima (style nel testo) = il testo più lungo dei tre pulsanti: la legenda non va a capo diversamente e la mappa sta ferma */
+  .mt-mlegend .mt-fascia { display: inline-block; white-space: nowrap; }
   .mt-mlegend i.mt-dub { background: transparent; border: 2px dashed #e0731a; }
   .mt-mlegend i.mt-vforte { background: transparent; border: 2.5px solid #ff3b3b; }
   .mt-mlegend i.mt-none { width: .45rem; height: .45rem; background: var(--cds-chart-muted); border: none; }
@@ -299,12 +303,12 @@
         <button type="button" class="mt-chip" data-misura="hs" aria-pressed="false">Neve suolo</button>
       </div>
       <div class="mt-legend mt-mlegend">
-        <span><i style="background:#eef2f6"></i><span class="mt-fascia">0</span></span>
-        <span><i style="background:#cfe6fb"></i><span class="mt-fascia">1–4</span></span>
-        <span><i style="background:#8cc6f5"></i><span class="mt-fascia">5–14</span></span>
-        <span><i style="background:#3d93e6"></i><span class="mt-fascia">15–29</span></span>
-        <span><i style="background:#1b56c4"></i><span class="mt-fascia">30–49</span></span>
-        <span><i style="background:#3b1d8f"></i><span class="mt-fascia">50 e oltre</span></span>
+        <span><i class="mt-f" style="--c:#eef2f6;--r:7.5px"></i><span class="mt-fascia" style="min-width:1ch">0</span></span>
+        <span><i class="mt-f" style="--c:#cfe6fb;--r:8.5px"></i><span class="mt-fascia" style="min-width:4ch">1–4</span></span>
+        <span><i class="mt-f" style="--c:#8cc6f5;--r:9.5px"></i><span class="mt-fascia" style="min-width:5ch">5–14</span></span>
+        <span><i class="mt-f" style="--c:#3d93e6;--r:10.5px"></i><span class="mt-fascia" style="min-width:6ch">15–29</span></span>
+        <span><i class="mt-f" style="--c:#1b56c4;--r:12px"></i><span class="mt-fascia" style="min-width:7.2ch">30–49</span></span>
+        <span><i class="mt-f" style="--c:#3b1d8f;--r:13.5px"></i><span class="mt-fascia" style="min-width:9.5ch">50 e oltre</span></span>
         <span><i class="mt-dub"></i>valore sospetto</span>
         <span><i class="mt-vforte"></i>raffica oltre <b data-draw="soglia">—</b> km/h (oggi o nelle 72h)</span>
         <span><i class="mt-none"></i>stazione senza misura</span>
@@ -1179,7 +1183,7 @@
   });
 </script>
 <script src="voto.js?v=2026-12-17b"></script>
-<script src="mappa.js?v=2026-12-23d"></script>
+<script src="mappa.js?v=2026-12-23g"></script>
 
 </div>
 <script>dash._avvia();</script>
