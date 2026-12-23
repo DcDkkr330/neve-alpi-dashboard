@@ -14,7 +14,7 @@
      invece di usare la copia vecchia che tiene in memoria (cache). -->
 <link rel="stylesheet" href="tema.css?v=2026-12-07">
 <script src="d3.min.js"></script>
-<script src="dash-locale.js?v=2026-12-16b"></script>
+<script src="dash-locale.js?v=2026-12-23b"></script>
 </head>
 <body>
 <div id="dash-root" lang="it">
@@ -154,8 +154,17 @@
   .mt-mapbox svg { display: block; cursor: grab; }
   /* Rilievo dietro al disegno: will-change dice al browser di tenerlo pronto nella scheda grafica */
   .mt-mapbox { isolation: isolate; }
-  .mt-mapbox > .mt-rilievo { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; pointer-events: none; }
+  .mt-mapbox .mt-rilievo { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; pointer-events: none; }
   .mt-mapbox > svg { position: relative; }
+  /* PROVA traccia: bordi sfumati del rilievo dettagliato, barra con i dati della gita */
+  .mt-rilievo-traccia { mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent), linear-gradient(transparent, #000 8%, #000 92%, transparent); mask-composite: intersect; }
+  .mt-barra-traccia { position: absolute; left: 8px; bottom: 8px; max-width: min(24rem, calc(100% - 16px)); z-index: 2; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 3px; padding: 8px 10px; font-size: var(--cds-font-size-caption); box-shadow: var(--cds-shadow-popover); }
+  .mt-barra-traccia button { margin-top: 6px; }
+  /* Telefono: la scheda va sotto la mappa invece che sopra, se no copre la traccia */
+  @media (max-width: 600px) { .mt-mapbox:not(.mt-piena) .mt-barra-traccia { position: relative; left: 0; bottom: 0; max-width: none; border-radius: 0; box-shadow: none; } }
+  .mt-riga-gite { display: flex; flex-wrap: wrap; column-gap: 24px; }
+  .mt-riga-gite [hidden] { display: none; }
+  .mt-btn-traccia { display: block; margin: 4px 0; }
   .mt-mapbox svg:active { cursor: grabbing; }
   .mt-zoom { position: absolute; right: var(--cds-pad-sm); top: var(--cds-pad-sm); display: flex; flex-direction: column; gap: 4px; z-index: 2; }
   .mt-zoom button { font: inherit; font-size: 1rem; width: 2rem; height: 2rem; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; line-height: 1; }
@@ -315,7 +324,11 @@
         <span><i style="background:#2f9e44"></i>neve 72h oltre <b data-draw="verde-neve">—</b> cm con raffiche sempre sotto <b data-draw="verde-vento">—</b> km/h</span>
       </div>
       <label class="mt-opt"><input type="checkbox" class="mt-vuote"> Mostra anche le stazioni senza misura della neve</label>
-      <label class="mt-opt"><input type="checkbox" class="mt-mostra-gite"> Mostra le partenze delle gite di scialpinismo <i class="mt-pin-ico" aria-hidden="true"></i></label>
+      <div class="mt-riga-gite">
+        <label class="mt-opt"><input type="checkbox" class="mt-mostra-gite"> Mostra le partenze delle gite di scialpinismo <i class="mt-pin-ico" aria-hidden="true"></i></label>
+        <!-- PROVA tracce: compare solo quando le partenze sono accese -->
+        <label class="mt-opt" hidden><input type="checkbox" class="mt-mostra-tracce"> Mostra tracce</label>
+      </div>
       <!-- Cosa colorare sotto le stazioni: un layer alla volta, perché il giallo del sole
            si confonderebbe con il giallo del grado 2 del pericolo valanghe -->
       <div class="mt-chips mt-strati">
@@ -375,7 +388,7 @@
           </div>
         </div>
       </div>
-      <div class="mt-mapbox" data-draw="mappa" data-source="mappa_stazioni basemap valanghe zone_valanghe sole vento gite tempi_auto"></div>
+      <div class="mt-mapbox" data-draw="mappa" data-source="mappa_stazioni basemap valanghe zone_valanghe sole vento gite tempi_auto prova_traccia"></div>
       <p class="mt-foot">Posizione delle stazioni dalle anagrafiche ARPA Piemonte, ARPA Lombardia (dati.lombardia.it), Centro Funzionale VdA e SLF. Stazioni svizzere: dati di <a href="https://www.slf.ch" target="_blank" rel="noopener noreferrer">WSL Institute for Snow and Avalanche Research SLF</a> (licenza <a href="https://creativecommons.org/licenses/by/4.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>). Confini e laghi: Natural Earth e openpolis; confini dei cantoni svizzeri © swisstopo (tramite geoBoundaries). Rilievo ombreggiato: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Terrain Tiles</a> (Mapzen), quote EU-DEM prodotte con dati e informazioni Copernicus finanziati dall'Unione Europea, SRTM e GMTED2010 (U.S. Geological Survey), ETOPO1 (NOAA) e © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich; mentre si carica si vedono le fasce di quota Copernicus DEM GLO-90 (© DLR e Airbus, programma Copernicus dell'Unione Europea) tramite Open-Meteo. Nomi di località, passi e vette: GeoNames (geonames.org, licenza CC BY 4.0); compaiono ingrandendo la mappa.
         Pericolo valanghe: bollettino AINEVA (bollettini.aineva.it, licenza CC BY), una volta al giorno verso le 17:00 per il giorno dopo; per la Svizzera bollettino dell'<a href="https://www.slf.ch/it/bollettino-valanghe-e-situazione-nivologica/" target="_blank" rel="noopener noreferrer">SLF</a> (licenza CC BY 4.0), alle 17:00 per il giorno dopo con un aggiornamento alle 08:00; ogni zona ha il colore del grado più alto della giornata, il dettaglio per quota è nel riquadro della zona. Confini delle zone: EAWS. Il bollettino non sostituisce la valutazione sul posto.
         Aree di Sole: previsioni Open-Meteo (open-meteo.com, licenza CC BY 4.0) su una griglia di circa 20 km, aggiornate una volta al giorno; si usano due previsioni delle ore 9-16: il tempo con il sole che arriva a terra e il cielo sereno (100 meno la copertura nuvolosa media, velature comprese). Pieno sole = sole almeno l'80% del tempo e sereno almeno il 70%; sole = sole almeno il 60% e sereno almeno il 50%; sole velato = sole almeno il 60% ma sereno sotto il 50%; sole a tratti = sole tra il 30% e il 59% del tempo; sotto il 30% nessun colore.
@@ -790,7 +803,7 @@
   const filtriTab = document.querySelector('#gite .mt-filtri-gite');
   const filtriMappa = filtriTab.cloneNode(true);
   filtriMappa.hidden = true;
-  document.querySelector('.mt-mostra-gite').closest('label').after(filtriMappa);
+  document.querySelector('.mt-riga-gite').after(filtriMappa);
   // Un clic su un pulsante (in una qualsiasi delle due copie) accende il pulsante uguale anche nell'altra
   document.querySelectorAll('.mt-chip[data-gf]').forEach((b) => b.addEventListener('click', () => {
     const quale = b.dataset.gf;   // 'diff', 'disl', 'espo', 'citta' o 'auto'
@@ -809,10 +822,16 @@
     dash.draw('gite');
     dash.draw('mappa');
   }));
+  const casellaTracce = document.querySelector('.mt-mostra-tracce');
+  window.mtMostraTracce = false;   // PROVA: tutte le tracce insieme sulla mappa
+  casellaTracce.addEventListener('change', () => { window.mtMostraTracce = casellaTracce.checked; dash.draw('mappa'); });
   window.mtMostraGite = false;   // segnaposto delle partenze sulla mappa: spenti all'inizio
   document.querySelectorAll('.mt-mostra-gite').forEach((c) => c.addEventListener('change', () => {
     window.mtMostraGite = c.checked;
     filtriMappa.hidden = !c.checked;
+    // PROVA tracce: la casellina si vede solo con le partenze accese; spegnendole si spegne anche lei
+    casellaTracce.closest('label').hidden = !c.checked || dash.data('prova_traccia').status !== 'ok';   // sul sito pubblico le tracce non ci sono
+    if (!c.checked) { casellaTracce.checked = false; window.mtMostraTracce = false; }
     dash.draw('mappa');
   }));
   window.mtLinkCam = (r) => linkCam(r);
@@ -1183,7 +1202,7 @@
   });
 </script>
 <script src="voto.js?v=2026-12-17b"></script>
-<script src="mappa.js?v=2026-12-23g"></script>
+<script src="mappa.js?v=2026-12-23p"></script>
 
 </div>
 <script>dash._avvia();</script>
