@@ -59,7 +59,7 @@
       const foto = d3.select(box).append('img').attr('class', 'mt-rilievo').attr('alt', '').attr('draggable', 'false')
         .on('load', () => { made.conFoto = true; dash.draw('mappa'); })
         .attr('src', 'data/rilievo.webp?v=2026-12-23b');
-      // PROVA traccia: rilievo dettagliato attorno alla gita, sopra a quello grande (si carica solo se serve)
+      // Rilievo dettagliato attorno alla gita, sopra a quello grande (si carica solo se serve)
       const fotoTraccia = d3.select(box).append('div');   // un'immagine per ogni traccia, create quando servono
       const svg = d3.select(box).append('svg').attr('width', '100%');
       // Motivo a scacchi rosso e nero per il grado 5
@@ -85,9 +85,9 @@
       const sole = svg.append('g').attr('pointer-events', 'none').style('mix-blend-mode', 'multiply');   // il sole non ha riquadro: il mouse passa sotto
       const vento = svg.append('g');
       const lbl = svg.append('g').attr('pointer-events', 'none');
-      const toccoTracce = svg.append('g');   // PROVA: area cliccabile delle tracce, SOTTO a pin e stazioni che così hanno la precedenza
+      const toccoTracce = svg.append('g');   // Area cliccabile delle tracce, SOTTO a pin e stazioni che così hanno la precedenza
       const pts = svg.append('g');
-      const traccia = svg.append('g').attr('pointer-events', 'none');   // PROVA: percorso di una gita
+      const traccia = svg.append('g').attr('pointer-events', 'none');   // Percorso di una gita
       // Segnaposto delle partenze delle gite: SOPRA le stazioni (dal 17/12/2026). Prima stavano sotto,
       // e una stazione proprio sul parcheggio (es. Ghiacciaio dei Forni) nascondeva il segnaposto.
       // Si vedono solo con la casella "Mostra le partenze" spuntata, quindi quando servono.
@@ -125,7 +125,7 @@
         schermoIntero(piena);
         svg.call(zoom.transform, d3.zoomIdentity);   // le dimensioni cambiano: si riparte dalla vista intera
         dash.draw('mappa');
-        if (made.tracciaAperta) { made.tPrima = d3.zoomIdentity; made.apriTraccia(made.tracciaAperta); }   // PROVA: la traccia resta inquadrata
+        if (made.tracciaAperta) { made.tPrima = d3.zoomIdentity; made.apriTraccia(made.tracciaAperta); }   // La traccia resta inquadrata
         if (!piena) window.scrollTo(0, scorrimento);
         if (piena && box.requestFullscreen) box.requestFullscreen().catch(() => {});
         if (!piena && document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -538,7 +538,7 @@
           // voto Equilibrato (lo calcola voto.js): etichetta colorata, o "escl." se la gita è esclusa
           const voto = window.mtEtichettaVoto ? window.mtEtichettaVoto(r.id, 'eq') : null;
           if (voto) { li.append('span').text(' '); li.node().append(voto); }
-          // PROVA traccia: pulsante solo per le gite che ce l'hanno
+          // Pulsante solo per le gite che ce l'hanno
           const tr = fisso ? tracce.find((x) => x.gita === r.id) : null;
           if (tr) li.append('button').attr('type', 'button').attr('class', 'mt-chip mt-btn-traccia').text(testoTraccia(m.tracciaAperta === tr))
             .on('click', (e) => { e.stopPropagation(); if (m.tracciaAperta === tr) m.chiudiTraccia(); else m.apriTraccia(tr); });
@@ -553,8 +553,8 @@
         }
         posiziona(ev, t);
       };
-      // ---------------- PROVA: traccia di una gita (data/prova_traccia.json, solo sul PC)
-      const pt = dash.data('prova_traccia');
+      // ---------------- Tracce di alcune gite (data/tracce.json)
+      const pt = dash.data('tracce');
       const tracce = pt.status === 'ok' ? pt.data : [];
       const tA = m.tracciaAperta;
       // Con la casellina "Mostra tracce" si disegnano tutte quelle delle gite scelte coi filtri; se no solo quella aperta
@@ -619,8 +619,9 @@
         m.barra.style('display', null).html('');
         m.barra.append('b').text(tr.titolo);
         m.barra.append('div').text(fmt(km) + ' km · salita ' + migliaia(tr.salita) + ' m · quota massima ' + migliaia(d3.max(tr.punti, (p) => p[2])) + ' m');
-        const f = m.barra.append('div').attr('class', 'mt-t2').text('Traccia di ' + tr.autore + ' (' + tr.licenza + ') · ');
-        f.node().append(window.mtLinkEsterno(tr.url, 'camptocamp.org'));
+        // Autore, uscita originale e licenza: in piccolo, ma obbligatori (CC BY-NC-ND)
+        const f = m.barra.append('div').attr('class', 'mt-autore').text('Traccia di ' + tr.autore + ' · ');
+        f.node().append(window.mtLinkEsterno(tr.url, 'camptocamp.org'), ' · ', window.mtLinkEsterno(tr.url_licenza, tr.licenza));
         m.barra.append('button').attr('type', 'button').attr('class', 'mt-chip').text(testoTraccia(true)).on('click', () => m.chiudiTraccia());
       };
       // Toglie la traccia e torna alla vista di prima (dal riquadro della partenza o dalla scheda in basso)

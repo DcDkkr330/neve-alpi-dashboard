@@ -25,9 +25,8 @@
     quote:               { file: 'data/quote.json',               tipo: 'righe' },  // quote del terreno (rilievo)
     tempi_auto:          { file: 'data/tempi_auto.json',          tipo: 'righe' },  // minuti in auto alle partenze (OSRM)
     neve_modello:        { file: 'data/neve_modello.json',        tipo: 'righe' },  // neve del modello alle partenze (Open-Meteo)
+    tracce:              { file: 'data/tracce.json',              tipo: 'righe' },  // tracce di alcune gite (uscite Camptocamp, CC BY-NC-ND)
   };
-  // PROVA: tracce delle gite. Solo sul PC (localhost): sul sito pubblico il file non c'è, per la licenza delle uscite
-  if (['localhost', '127.0.0.1'].includes(location.hostname)) FONTI.prova_traccia = { file: 'data/prova_traccia.json', tipo: 'righe' };
 
   const stato = {};      // id -> {status, data, message}
   const loaders = {};    // id -> fn
