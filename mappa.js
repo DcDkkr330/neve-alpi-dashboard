@@ -572,12 +572,20 @@
       const percorsi = pp.status === 'ok' ? pp.data[0] : null;
       if (scelteT.length && !percorsi && !m.chiestiPercorsi) { m.chiestiPercorsi = true; dash.refresh('tracce_punti'); }
       const mostrate = percorsi ? scelteT.filter((x) => percorsi[x.punti]) : [];
+      mostrate.sort((a, b) => (a === tA) - (b === tA));   // la traccia aperta per ultima: chi è disegnato dopo sta sopra
       // Una traccia può avere più tratti staccati: una "MultiLineString" li disegna senza unirli
       const lineaDi = (x) => ({ type: 'MultiLineString', coordinates: percorsi[x.punti].map((tratto) => tratto.map((p) => [p[0], p[1]])) });
       // Centinaia di tracce rallentano la mappa. Due rimedi, solo per il disegno (i dati restano interi):
       //  1. da lontano si saltano i punti che sullo schermo cadono a meno di 0,8 pixel dal precedente: non si vedrebbero;
       //  2. si disegnano solo le tracce che si trovano dentro lo schermo (vedi m.place).
-      if (m.lineeW !== W) { m.lineeW = W; m.lineeT = new Map(); }   // posizioni calcolate una volta sola, finché la mappa non cambia
+      if (m.lineeW !== W) {   // posizioni calcolate una volta sola, finché la mappa non cambia larghezza (per esempio girando il telefono)
+        if (tA && m.lineeW) {
+          m.daInquadrare = tA;   // la traccia aperta va inquadrata di nuovo, altrimenti finisce fuori dalla mappa
+          const r = W / m.lineeW, v = m.tPrima;   // anche la vista a cui si torna chiudendola segue la nuova misura
+          m.tPrima = d3.zoomIdentity.translate(v.x * r, v.y * r).scale(v.k);
+        }
+        m.lineeW = W; m.lineeT = new Map();
+      }
       const preparaT = (x) => {
         if (!m.lineeT.has(x.punti)) {
           const tratti = percorsi[x.punti].map((tratto) => tratto.map(proj)), tutti = tratti.flat();
@@ -606,6 +614,7 @@
       const linee = gLinee.selectAll('path.mt-linea').data(mostrate.flatMap((x) => [{ x, sopra: false }, { x, sopra: true }]), (l) => l.x.gita + (l.sopra ? ' sopra' : ' sotto'))
         .join('path').attr('class', 'mt-linea').style('stroke-width', (l) => l.sopra ? 'var(--sp)' : 'calc(var(--sp) * 2)')
         .attr('fill', 'none').attr('stroke', (l) => l.sopra ? '#d6006e' : '#fff')
+        .attr('opacity', (l) => tA && l.x !== tA ? 0.3 : null)   // con una traccia aperta le altre si schiariscono (0 = invisibili, 1 = piene)
         .attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round').attr('vector-effect', 'non-scaling-stroke');
       // Clic su una traccia: lo stesso riquadro dei segnaposto, ma con la sola gita di quella traccia.
       // La linea è sottile: sopra c'è una fascia invisibile larga 18 pixel, facile da toccare anche col dito.
