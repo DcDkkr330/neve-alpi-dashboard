@@ -191,6 +191,14 @@
   /* Telefono: la scheda va sotto la mappa invece che sopra, se no copre la traccia */
   @media (max-width: 600px) { .mt-mapbox:not(.mt-piena) .mt-barra-traccia { position: relative; left: 0; bottom: 0; max-width: none; border-radius: 0; box-shadow: none; } }
   .mt-autore { font-size: 10px; color: var(--color-fg-muted); margin-top: 2px; }
+  /* Interruttori al posto delle caselle: è sempre una checkbox (tastiera e lettori di schermo funzionano), cambia solo l'aspetto */
+  .mt-opt input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 36px; height: 20px; margin: 0 4px 0 0; border-radius: 10px; background: #8a97a6; cursor: pointer; transition: background .2s; }
+  .mt-opt input[type="checkbox"]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: transform .2s; }
+  .mt-opt input[type="checkbox"]:checked { background: #1d7a46; }   /* lo stesso verde dei segnaposto */
+  .mt-opt input[type="checkbox"]:checked::before { transform: translateX(16px); }
+  .mt-opt input[type="checkbox"]:focus-visible { outline: 2px solid #1f6fd6; outline-offset: 2px; }
+  .mt-opt:has(input:checked) { color: var(--color-fg); }
+  @media (prefers-reduced-motion: reduce) { .mt-opt input[type="checkbox"], .mt-opt input[type="checkbox"]::before { transition: none; } }
   .mt-riga-gite { display: flex; flex-wrap: wrap; column-gap: 24px; }
   .mt-riga-gite [hidden] { display: none; }
   .mt-btn-traccia { display: block; margin: 4px 0; }
