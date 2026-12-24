@@ -275,26 +275,27 @@
       const [ix0, iy0] = proj([IMMAGINE.ovest, IMMAGINE.nord]), ix1 = proj([IMMAGINE.est, IMMAGINE.nord])[0];
       const scalaFoto = (ix1 - ix0) / IMMAGINE.larga;
 
-      // Nomi sulla mappa: città e vette principali sempre; località, passi e vette minori
-      // (quelli con il campo "zoom" in basemap_alpi.json) solo da quell'ingrandimento in su
+      // Nomi sulla mappa: ognuno può comparire dall'ingrandimento "zoom" in su (basemap_alpi.json; senza = sempre).
+      // Tra questi, scegliNomi() più sotto scrive solo quelli che ci stanno senza sovrapporsi
+      const importante = (r) => (r.zoom || 1) <= 1;   // città e vette principali: simbolo e scritta più grandi
       const rif = [...strato('citta'), ...strato('vetta'), ...strato('localita'), ...strato('passo')].map((r) => ({ ...r, xy: proj(r.g.coordinates) }));
       const lg = m.lbl.selectAll('g.mt-rif').data(rif, (r) => r.strato + r.nome).join((e) => {
         const gg = e.append('g').attr('class', 'mt-rif');
         gg.append('path');
-        gg.append('text').attr('font-size', (r) => r.zoom ? 10 : 11).attr('dy', '0.35em').attr('x', 7)
+        gg.append('text').attr('font-size', (r) => importante(r) ? 11 : 10).attr('font-weight', (r) => r.strato === 'citta' ? 600 : null).attr('dy', '0.35em')
           .attr('paint-order', 'stroke').attr('stroke', '#f6f4ef').attr('stroke-width', 3).attr('stroke-linejoin', 'round');
         return gg;
       });
       // Simboli: triangolo = vetta (più piccolo per le minori), quadrato = città, pallino = località, rombo = passo
       const SIMBOLI = {
-        vetta: (r) => r.zoom ? 'M0,-4L3.5,2.8L-3.5,2.8Z' : 'M0,-5L4.5,3.5L-4.5,3.5Z',
+        vetta: (r) => importante(r) ? 'M0,-5L4.5,3.5L-4.5,3.5Z' : 'M0,-4L3.5,2.8L-3.5,2.8Z',
         citta: () => d3.symbol(d3.symbolSquare, 22)(),
         localita: () => d3.symbol(d3.symbolCircle, 14)(),
         passo: () => d3.symbol(d3.symbolDiamond, 18)(),
       };
       lg.select('path').attr('d', (r) => SIMBOLI[r.strato](r))
-        .attr('fill', (r) => r.strato === 'vetta' ? '#7a6a58' : r.strato === 'passo' ? '#6b5b8a' : '#5b6470');
-      lg.select('text').text((r) => r.nome).attr('fill', (r) => r.strato === 'vetta' ? '#7a6a58' : '#3f4752')
+        .attr('fill', (r) => r.strato === 'vetta' ? '#5f4a33' : r.strato === 'passo' ? '#6b5b8a' : '#5b6470');
+      lg.select('text').text((r) => r.nome).attr('fill', (r) => r.strato === 'vetta' ? '#5f4a33' : '#2f3742')
         .attr('font-style', (r) => r.strato === 'vetta' ? 'italic' : null);
 
       const rows = g.status === 'ok' ? window.mtFiltra(g.data).filter((r) => r.lat !== null) : [];
@@ -311,6 +312,45 @@
       const conV = conValore.filter((r) => r.valore !== null).sort((a, z) => a.valore - z.valore);
       const dati = conV.map(   // le stazioni senza misura non si mostrano mai
         (r) => ({ ...r, xy0: proj([r.lon, r.lat]) }));
+      // Quali nomi scrivere a un certo ingrandimento k. In ordine di importanza si prova a mettere ogni nome a destra,
+      // a sinistra, sopra o sotto il suo simbolo: se tocca un cerchio o un nome già scritto si prova il posto dopo,
+      // e se nessuno è libero non si scrive (ricompare ingrandendo). Dipende solo da k: spostando la mappa non cambia nulla.
+      const larghezza = document.createElement('canvas').getContext('2d');
+      const PESO = { vetta: 0, citta: 1, localita: 2, passo: 3 };
+      // [spostamento x, spostamento y, lato della scritta]. Le vette e le città importanti hanno anche posti un po' più lontani:
+      // quasi sempre sono circondate dai cerchi delle stazioni
+      const POSTI = [[7, 0, 'start'], [-7, 0, 'end'], [0, -11, 'middle'], [0, 12, 'middle']];
+      const POSTI_IN_PIU = [[7, -10, 'start'], [7, 10, 'start'], [-7, -10, 'end'], [-7, 10, 'end'], [0, -17, 'middle'], [0, 18, 'middle'], [14, 0, 'start'], [-14, 0, 'end'],
+        [12, -16, 'start'], [12, 16, 'start'], [-12, -16, 'end'], [-12, 16, 'end'], [0, -23, 'middle'], [0, 24, 'middle'], [20, 0, 'start'], [-20, 0, 'end']];
+      rif.forEach((r) => {
+        larghezza.font = (r.strato === 'vetta' ? 'italic ' : r.strato === 'citta' ? '600 ' : '') + (importante(r) ? 11 : 10) + 'px ' + getComputedStyle(document.body).fontFamily;
+        r.largo = larghezza.measureText(r.nome).width;
+      });
+      const perImportanza = [...rif].sort((a, z) => (a.zoom || 1) - (z.zoom || 1) || PESO[a.strato] - PESO[z.strato]);
+      const scegliNomi = (k) => {
+        const cerchi = dati.map((r) => { const q = raggio(r) + 1; return [r.xy0[0] * k - q, r.xy0[1] * k - q, r.xy0[0] * k + q, r.xy0[1] * k + q]; });
+        const scritti = [];
+        const tocca = (a) => (b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+        perImportanza.forEach((r) => {
+          r.posto = null;
+          if (k < (r.zoom || 1)) return;
+          const x = r.xy[0] * k, y = r.xy[1] * k, l = r.largo, simbolo = [x - 4, y - 4, x + 4, y + 4];
+          if (!importante(r) && k < 3 && cerchi.some(tocca(simbolo))) return;   // simbolo coperto da un cerchio: il nome confonderebbe
+          for (const [dx, dy, ancora] of importante(r) ? [...POSTI, ...POSTI_IN_PIU] : POSTI) {
+            const x0 = x + dx - (ancora === 'end' ? l : ancora === 'middle' ? l / 2 : 0);
+            const riquadro = [x0 - 1, y + dy - 6, x0 + l + 1, y + dy + 6];
+            if (riquadro[0] < 2 || riquadro[2] > W * k - 2 || riquadro[1] < 2 || riquadro[3] > H * k - 2) continue;   // uscirebbe dalla mappa
+            if (cerchi.some(tocca(riquadro)) || scritti.some(tocca(riquadro))) continue;
+            r.posto = { dx, dy, ancora };
+            scritti.push(riquadro, simbolo);
+            break;
+          }
+        });
+        lg.attr('display', (r) => r.posto || k >= Math.max(3.5, r.zoom || 1) ? null : 'none');   // da vicino il simbolo resta anche senza nome
+        lg.select('text').attr('display', (r) => r.posto ? null : 'none').filter((r) => r.posto)
+          .attr('x', (r) => r.posto.dx).attr('y', (r) => r.posto.dy).attr('text-anchor', (r) => r.posto.ancora);
+      };
+      let kNomi = null;   // ingrandimento per cui i nomi sono già stati scelti
       // La legenda segue il pulsante scelto
       d3.selectAll('.mt-mlegend .mt-fascia').text((d, i) => nomeFascia(misura.soglie, i));
 
@@ -871,8 +911,7 @@
           fr.attr('display', (f) => f.gx % salto === 0 && f.gy % salto === 0 ? null : 'none');
         }
         lg.attr('transform', (r) => `translate(${t.apply(r.xy)})`);
-        lg.attr('display', (r) => t.k >= (r.zoom || 1) ? null : 'none');   // località e passi: solo ingrandendo
-        lg.select('text').attr('display', (r) => t.k >= Math.max(1.8, r.zoom || 0) ? null : 'none');
+        if (kNomi !== t.k) { kNomi = t.k; scegliNomi(t.k); }
         st.attr('transform', (r) => `translate(${t.apply(r.xy0)})`);
         gp.attr('transform', (p) => `translate(${t.apply(p.xy)})`);   // i segnaposto si spostano ma non si ingrandiscono
       };
