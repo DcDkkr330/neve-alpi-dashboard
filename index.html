@@ -103,6 +103,12 @@
   .mt-tip ul.mt-elenco { margin: 4px 0 0; padding-left: 1.1em; max-width: 22rem; }
   .mt-tip ul.mt-elenco li { margin: 1px 0; }
   .mt-tip ul.mt-elenco a { color: inherit; }
+  /* Voto nel riquadro della mappa: si tocca per aprire la nota. ::before allarga l'area per il dito senza cambiare l'aspetto */
+  .mt-voto-tocco { position: relative; cursor: pointer; }
+  .mt-voto-tocco::before { content: ""; position: absolute; inset: -7px -8px; }
+  .mt-voto-tocco::after { content: " ▾"; opacity: .6; }
+  .mt-voto-tocco[aria-expanded="true"]::after { content: " ▴"; }
+  .mt-nota-voto { white-space: pre-line; margin: 5px 0 6px; padding: 6px 8px; border-left: 3px solid var(--mt-blu); background: color-mix(in srgb, var(--color-panel) 92%, #1f6fd1); color: var(--color-fg); line-height: 1.45; }
   .mt-reg { display: inline-block; font-size: var(--cds-font-size-caption); padding: 1px var(--cds-pad-sm); border-radius: 999px; background: rgba(127,140,160,.15); color: var(--color-fg-muted); white-space: nowrap; }
   .mt-table td.mt-flag, .mt-table td.mt-flag b, .mt-table td.mt-flag .mt-pill { font-style: italic; color: var(--color-warn); }
   .mt-table td a.mt-link { color: inherit; text-decoration: underline; text-decoration-color: var(--color-border-line); text-underline-offset: 3px; }
@@ -1246,7 +1252,7 @@
   });
 </script>
 <script src="voto.js?v=2026-12-17b"></script>
-<script src="mappa.js?v=2026-12-24c"></script>
+<script src="mappa.js?v=2026-12-24d"></script>
 
 </div>
 <script>dash._avvia();</script>

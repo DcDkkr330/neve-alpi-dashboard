@@ -585,11 +585,36 @@
       // Di chi è la traccia: in piccolo, ma obbligatorio per le licenze
       const firmaTraccia = (dove, tr) => dove.append('div').attr('class', 'mt-autore').text(tr.autore ? 'Traccia di ' + tr.autore + ' · ' : 'Traccia dell’itinerario · ')
         .node().append(window.mtLinkEsterno(tr.url, 'camptocamp.org'), ' · ', window.mtLinkEsterno(tr.url_licenza, tr.licenza));
+      // Col dito non si può "passare sopra" al voto: toccandolo, la stessa nota (title) si apre sotto la gita.
+      // Un altro tocco la chiude; se ne tiene aperta una sola alla volta.
+      const notaAlTocco = (voto) => {
+        const t = m.tip.node();
+        voto.classList.add('mt-voto-tocco');
+        voto.setAttribute('role', 'button'); voto.tabIndex = 0; voto.setAttribute('aria-expanded', 'false');
+        const cambia = (e) => {
+          e.stopPropagation();
+          const eraAperta = voto.getAttribute('aria-expanded') === 'true';
+          t.querySelectorAll('.mt-nota-voto').forEach((n) => n.remove());
+          t.querySelectorAll('.mt-voto-tocco').forEach((v) => v.setAttribute('aria-expanded', 'false'));
+          if (eraAperta) return;
+          voto.setAttribute('aria-expanded', 'true');
+          const nota = document.createElement('div');
+          nota.className = 'mt-nota-voto'; nota.textContent = voto.title;
+          voto.after(nota);
+          // Il riquadro è cresciuto: se non sta più nella mappa sale (e se è troppo alto scorre, vedi showGita)
+          t.style.top = Math.max(4, Math.min(t.offsetTop, box.clientHeight - t.offsetHeight - 4)) + 'px';
+          // Si scorre quanto basta per leggere la nota, ma senza far sparire in alto il nome della gita
+          const r = t.getBoundingClientRect(), sotto = nota.getBoundingClientRect().bottom - r.bottom + 8;
+          if (sotto > 0) t.scrollTop += Math.min(sotto, voto.closest('li').getBoundingClientRect().top - r.top - 6);
+        };
+        voto.addEventListener('click', cambia);
+        voto.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cambia(e); } });
+      };
       const showGita = (ev, p, fisso) => {
         if (m.fisso && !fisso) return;
         const t = m.tip; t.style('display', null).classed('mt-fisso', !!fisso).html('');
-        // Cliccando dove passano tante tracce l'elenco è lungo: scorre dentro la mappa. Quello dei pin resta com'era
-        t.style('max-height', p.daTraccia || m.piena ? (H - 16) + 'px' : null).style('overflow-y', p.daTraccia || m.piena ? 'auto' : null);
+        // Con tante gite l'elenco è più alto della mappa: da fissato scorre, se no il fondo resterebbe tagliato
+        t.style('max-height', fisso ? (H - 18) + 'px' : null).style('overflow-y', fisso ? 'auto' : null);
         m.fisso = fisso ? 'gita ' + p.chiave : null;
         if (fisso) t.append('button').attr('type', 'button').attr('class', 'mt-chiudi').attr('aria-label', 'Chiudi').text('×').on('click', (e) => { e.stopPropagation(); m.chiudi(); });
         t.append('div').attr('class', 'mt-t1').text('Partenza: ' + (p.partenza || 'senza nome'));
@@ -598,7 +623,7 @@
         if (auto) t.append('div').attr('class', 'mt-t2').text('In auto: ' + window.mtFmtOre(auto.lissone) + ' da Lissone · ' + window.mtFmtOre(auto.milano) + ' da Milano · ' + window.mtFmtOre(auto.zurigo) + ' da Zurigo');
         if (auto) t.append('div').attr('class', 'mt-t2').text('⚠️ Verificare chiusura strade');
         t.append('div').attr('class', 'mt-t2').text((p.gite.length === 1 ? '1 gita di scialpinismo' : p.gite.length + ' gite di scialpinismo')
-          + ' · voto Equilibrato per domani');
+          + ' · voto Equilibrato per domani' + (fisso ? ' (tocca il voto per le note)' : ''));
         const ul = t.append('ul').attr('class', 'mt-elenco');
         p.gite.slice().sort((a, z) => (a.disl ?? 0) - (z.disl ?? 0)).slice(0, MAX_ELENCO).forEach((r) => {
           const li = ul.append('li');
@@ -609,7 +634,7 @@
           if (dati) li.append('span').attr('class', 'mt-t2').text(' — ' + dati);
           // voto Equilibrato (lo calcola voto.js): etichetta colorata, o "escl." se la gita è esclusa
           const voto = window.mtEtichettaVoto ? window.mtEtichettaVoto(r.id, 'eq') : null;
-          if (voto) { li.append('span').text(' '); li.node().append(voto); }
+          if (voto) { li.append('span').text(' '); li.node().append(voto); if (fisso) notaAlTocco(voto); }
           // Pulsante solo per le gite che ce l'hanno
           const tr = fisso ? tracce.find((x) => x.gita === r.id) : null;
           if (tr) li.append('button').attr('type', 'button').attr('class', 'mt-chip mt-btn-traccia').text(testoTraccia(m.tracciaAperta === tr))
