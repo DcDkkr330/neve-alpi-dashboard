@@ -26,6 +26,7 @@
     tempi_auto:          { file: 'data/tempi_auto.json',          tipo: 'righe' },  // minuti in auto alle partenze (OSRM)
     neve_modello:        { file: 'data/neve_modello.json',        tipo: 'righe' },  // neve del modello alle partenze (Open-Meteo)
     tracce:              { file: 'data/tracce.json',              tipo: 'righe' },  // elenco delle gite con una traccia (Camptocamp)
+    sfondi:              { file: 'data/sfondi.json',              tipo: 'righe' },  // elenco delle immagini con le curve di livello lungo le tracce
     // suDomanda: file grande, si scarica solo quando serve, con dash.refresh('tracce_punti')
     tracce_punti:        { file: 'data/tracce_punti.json',        tipo: 'righe', suDomanda: true },  // i percorsi
   };

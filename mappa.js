@@ -652,9 +652,15 @@
       segniT.select('path').attr('d', (s) => s.d);
       segniT.select('text').text((s) => s.testo).attr('y', (s) => s.testo.startsWith('Partenza') ? -26 : -15);   // la partenza più in alto: sotto c'è il segnaposto verde
       const K_VICINO = 35;   // da questo ingrandimento compare lo sfondo dettagliato sotto ogni traccia
-      const sfondi = mostrate.filter((x) => x.rilievo).map((x) => {
-        const r = x.rilievo, [x0, y0] = proj([r.ovest, r.nord]), [x1, y1] = proj([r.est, r.sud]);
-        return { x, x0, y0, x1, y1, scala: (x1 - x0) / r.larga };
+      // Curve di livello lungo le tracce: il terreno è una scacchiera di immagini (strumenti/sfondi_tracce.py).
+      // Una casella è la numero cx, cy di una griglia che divide il mondo in 2^zoom parti: da lì si ricava dove va sulla mappa.
+      const ps = dash.data('sfondi');
+      const griglia = ps.status === 'ok' ? ps.data[0] : null;
+      const caselle = !griglia || !mostrate.length ? [] : griglia.caselle.map((nome) => {
+        const [cx, cy] = nome.split('_').map(Number), n = 2 ** griglia.zoom, b = griglia.bordo / griglia.punti;
+        const gradi = (x, y) => [x / n * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI];
+        const [x0, y0] = proj(gradi(cx - b, cy - b)), [x1, y1] = proj(gradi(cx + 1 + b, cy + 1 + b));
+        return { chiave: nome, file: 'sfondi/' + nome + '.webp', x0, y0, x1, y1, scala: (x1 - x0) / (griglia.punti + 2 * griglia.bordo) };
       });
       m.apriTraccia = (tr) => {
         if (!m.tracciaAperta) m.tPrima = m.t;     // chiudendo la traccia si torna a questa vista
@@ -739,8 +745,10 @@
         m.foto.style('transform', `translate(${t.applyX(ix0)}px, ${t.applyY(iy0)}px) scale(${scalaFoto * t.k})`);
         // Sfondi dettagliati: solo quello della traccia aperta e, da vicino, quelli che si vedono sullo schermo
         const vicino = t.k >= K_VICINO;
-        m.fotoTraccia.selectAll('img').data(sfondi.filter((s) => s.x === tA || (vicino && t.applyX(s.x1) > 0 && t.applyX(s.x0) < W && t.applyY(s.y1) > 0 && t.applyY(s.y0) < H)), (s) => s.x.gita)
-          .join((e) => e.append('img').attr('class', 'mt-rilievo mt-rilievo-traccia').attr('alt', '').attr('src', (s) => 'data/' + s.x.rilievo.file))
+        const inVista = (s) => t.applyX(s.x1) > 0 && t.applyX(s.x0) < W && t.applyY(s.y1) > 0 && t.applyY(s.y0) < H;
+        const daMostrare = caselle.filter((s) => (vicino || (tA && t.k >= K_VICINO / 2)) && inVista(s));
+        m.fotoTraccia.selectAll('img').data(daMostrare, (s) => s.chiave)
+          .join((e) => e.append('img').attr('class', 'mt-rilievo').attr('alt', '').attr('src', (s) => 'data/' + s.file))
           .style('transform', (s) => `translate(${t.applyX(s.x0)}px, ${t.applyY(s.y0)}px) scale(${s.scala * t.k})`);
         m.zone.attr('opacity', tA || (vicino && mostrate.length) ? 0.45 : null);   // zone valanghe più chiare: si legge il terreno
         // Da lontano le linee sono più sottili, se no una traccia di pochi pixel diventa una macchia
