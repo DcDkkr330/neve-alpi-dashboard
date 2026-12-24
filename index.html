@@ -34,7 +34,6 @@
   .mt-eyebrow .mt-indietro { color: #ffd27a; font-weight: 600; }   /* regione rimasta indietro: giallo ambra */
   .mt-eyebrow i { width: .5rem; height: .5rem; border-radius: 50%; background: #7CFFB2; box-shadow: 0 0 0 3px rgba(124,255,178,.25); }
   .mt-hero h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: var(--cds-gap-md) 0 var(--cds-gap-xs); }
-  .mt-hero .mt-sub { margin: 0; max-width: 46rem; color: rgba(255,255,255,.86); font-size: var(--cds-font-size-body); }
 
   /* Schede di navigazione */
   .mt-tabs { display: flex; gap: var(--cds-gap-xs); border-bottom: 1px solid var(--color-border-line); overflow-x: auto; }
@@ -136,6 +135,8 @@
   .mt-barc span.mt-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #9fd2ff, #1b56c4); }
   .mt-barc span.mt-fill.mt-muted { background: var(--cds-chart-muted); }
   .mt-barc b { min-width: 2.5rem; }
+  .mt-spiega { margin-top: var(--cds-gap-md); }
+  #elenco-gite h2 { margin-bottom: var(--cds-gap-md); }
   .mt-foot { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: var(--cds-gap-md) 0 0; }
 
   /* Mappa */
@@ -146,7 +147,6 @@
   .mt-mlegend .mt-fascia { display: inline-block; white-space: nowrap; }
   .mt-mlegend i.mt-dub { background: transparent; border: 2px dashed #e0731a; }
   .mt-mlegend i.mt-vforte { background: transparent; border: 2.5px solid #ff3b3b; }
-  .mt-mlegend i.mt-none { width: .45rem; height: .45rem; background: var(--cds-chart-muted); border: none; }
   /* Pannelli sopra la mappa: tutti nella stessa cella della griglia, uno sopra l'altro */
   .mt-sopra { display: grid; margin-bottom: var(--cds-gap-md); }
   .mt-sopra > .mt-pannello { grid-area: 1 / 1; }
@@ -155,6 +155,14 @@
   .mt-vlegend i { border: 1px solid rgba(0,0,0,.25); }
   .mt-vlegend i.mt-v5 { background: repeating-conic-gradient(#ff0000 0 25%, #000 0 50%) 0 0 / .35rem .35rem; }
   .mt-vlegend i.mt-v0 { background: #c3c9d1; }
+  /* Legenda valanghe: riempie lo spazio riservato sopra la mappa. PC: colonne di 3 righe; telefono: un grado per riga */
+  .mt-sopra > .mt-pannello[data-per="valanghe"] { display: flex; }
+  .mt-sopra .mt-vlegend { flex: 1; display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, 1fr); justify-content: start; align-items: center; gap: 0 2.5rem; }
+  .mt-sopra .mt-vlegend i { width: 2rem; height: 1.05rem; flex: none; }
+  @media (max-width: 600px) {
+    .mt-sopra .mt-vlegend { grid-auto-flow: row; grid-template-rows: none; grid-auto-rows: 1fr; justify-content: stretch; }
+    .mt-sopra .mt-vlegend i { width: 3.5rem; height: 1.4rem; margin-right: 6px; }
+  }
   .mt-vlegend .mt-vdata, .mt-slegend .mt-sdata, .mt-wlegend .mt-wdata { font-style: italic; }
   .mt-quote { margin-bottom: var(--cds-gap-sm); }
   .mt-slegend i { border: 1px solid rgba(0,0,0,.2); }
@@ -202,7 +210,6 @@
   .mt-hero .mt-mont, .mt-hero .mt-flakes { display: none; }
   .mt-eyebrow { background: none; border: none; padding: 0; backdrop-filter: none; color: rgba(255,255,255,.72); letter-spacing: .04em; }
   .mt-hero h1 { font-family: var(--font-anthropic-sans); font-weight: 700; font-size: 1.6rem; margin: 6px 0 2px; }
-  .mt-hero .mt-sub { font-size: var(--cds-font-size-caption); color: rgba(255,255,255,.68); }
 
   .mt-tabs { background: var(--mt-navy); border: none; border-radius: 4px; padding: 4px 4px 0; gap: 2px; }
   .mt-tab { color: rgba(255,255,255,.75); border: none; border-radius: 3px 3px 0 0; margin: 0; padding: 8px 16px; }
@@ -253,9 +260,11 @@
   .mt-lato .mt-bar { flex-direction: column; align-items: stretch; }
   .mt-lato .mt-search { flex: none; max-width: none; }
   .mt-lato .mt-legend { gap: 6px 12px; }
-  .mt-lato .mt-pannello.spento { display: none; }              /* qui non serve tenere il posto: la mappa è di fianco */
+  .mt-lato .mt-sopra > .mt-pannello.spento { display: none; }              /* qui non serve tenere il posto: la mappa è di fianco */
   .mt-lato details { margin-bottom: var(--cds-gap-md); font-size: var(--cds-font-size-caption); }
   .mt-lato summary { cursor: pointer; color: var(--color-fg-muted); margin-bottom: 6px; }
+  .mt-lato .mt-sopra .mt-vlegend { grid-auto-flow: row; grid-template: none / 1fr 1fr; grid-auto-rows: auto; gap: 6px 12px; }   /* due colonne: il pannello è stretto */
+  .mt-lato .mt-sopra .mt-vlegend i { width: 1.6rem; height: .9rem; margin-right: 0; }
   .mt-linguetta { display: none; }
   /* Telefono (anche girato): il pannello è una tendina che esce da destra; la linguetta "Filtri" la apre e la chiude */
   @media (max-width: 900px), (max-height: 500px) {
@@ -285,8 +294,7 @@
     </svg>
     <!-- il testo sta tutto in un solo <span>: così, se si allunga, va a capo come una frase normale -->
     <span class="mt-eyebrow"><i></i><span>Letture neve del <b data-draw="data" data-source="primo_valido" data-field="data" data-row="0">—</b> · aggiornate <span data-draw="aggiornato" data-source="classifica">—</span></span></span>
-    <h1>Neve sulle Alpi: Piemonte, Lombardia, Valle d'Aosta e Svizzera</h1>
-    <p class="mt-sub">Stazioni automatiche ARPA Piemonte, ARPA Lombardia e della rete della Valle d'Aosta (Centro Funzionale / ARPA VdA) con nivometro sopra i 1500 m, e stazioni IMIS dell'SLF in Svizzera. Mappa e tabella in un'unica pagina.</p>
+    <h1>Scialpinismo sulle Alpi</h1>
   </header>
 
   <nav class="mt-tabs" role="tablist" aria-label="Viste">
@@ -335,8 +343,6 @@
 
   <section class="mt-page" id="mappa" role="tabpanel">
     <div class="mt-sec mt-panel" id="mappa-stazioni">
-      <h2 class="mt-titolo-mappa">Neve caduta nelle ultime 72 ore, stazione per stazione</h2>
-      <p class="mt-note">Il numero in ogni cerchio è <span class="mt-nota-misura">la neve delle ultime 72 ore</span> in cm, arrotondata; nelle ultime 24 e 72 ore i cali sono mostrati come 0. Passa sopra un cerchio per i dettagli, toccalo per fissare il riquadro e aprire la webcam, dove c'è; trascina e usa la rotella o i pulsanti + e − per ingrandire le zone con molte stazioni. I filtri per regione e quota e la ricerca valgono anche qui.</p>
       <!-- Quale colonna della tabella mostrare nei cerchi: colori e testi li cambia mappa.js (MISURE) -->
       <div class="mt-chips mt-misure" role="group" aria-label="Numero nei cerchi">
         <span class="mt-lbl">Nei cerchi</span>
@@ -353,10 +359,8 @@
         <span><i class="mt-f" style="--c:#3b1d8f;--r:13.5px"></i><span class="mt-fascia" style="min-width:9.5ch">50 e oltre</span></span>
         <span><i class="mt-dub"></i>valore sospetto</span>
         <span><i class="mt-vforte"></i>raffica oltre <b data-draw="soglia">—</b> km/h (oggi o nelle 72h)</span>
-        <span><i class="mt-none"></i>stazione senza misura</span>
         <span><i style="background:#2f9e44"></i>neve 72h oltre <b data-draw="verde-neve">—</b> cm con raffiche sempre sotto <b data-draw="verde-vento">—</b> km/h</span>
       </div>
-      <label class="mt-opt"><input type="checkbox" class="mt-vuote"> Mostra anche le stazioni senza misura della neve</label>
       <div class="mt-riga-gite">
         <label class="mt-opt"><input type="checkbox" class="mt-mostra-gite"> Mostra le partenze delle gite di scialpinismo <i class="mt-pin-ico" aria-hidden="true"></i></label>
         <!-- Compare solo quando le partenze sono accese -->
@@ -476,15 +480,6 @@
   <section class="mt-page" id="gite" role="tabpanel" hidden>
     <div class="mt-sec mt-panel" id="elenco-gite">
       <h2>Gite di scialpinismo (<span data-draw="conta-gite">—</span>)</h2>
-      <p class="mt-note">Itinerari di scialpinismo di Piemonte, Lombardia, Valle d'Aosta e Svizzera presi da Camptocamp. Clicca sul nome della gita per la descrizione completa su camptocamp.org, e sulla partenza per aprirla in Google Maps. I filtri per regione e la ricerca (nome della gita o della partenza) valgono anche qui.</p>
-      <p class="mt-note">Voti per <b data-draw="giorno-voti">domani</b>, da 1 a 10, con tre profili: <b>Powder Seeker</b> (conta soprattutto la neve fresca), <b>Equilibrato</b> (neve, vento e sole con lo stesso peso) e <b>Sun Lover</b> (conta soprattutto il bel tempo). Passa con il mouse su un voto, o toccalo, per il dettaglio. "escl." = gita esclusa (pericolo valanghe 4–5, vento oltre 50 km/h o meno di 20 cm di neve alla partenza: misurata dalle stazioni vicine alla stessa quota, oppure, se non ce ne sono, sotto 20 cm sia per il modello meteo sia per la stima dalla stazione più bassa); ⚠️ = avviso da leggere. Regole in docs/VOTO_GITE.md. È un aiuto a scegliere: non sostituisce il bollettino completo né la valutazione sul posto.</p>
-      <div class="mt-legend">
-        <span>Difficoltà sciistica, scala italiana <b>indicativa</b> ricavata da quella di Camptocamp (tra parentesi: Toponeige, da 1.1 a 5.6, oppure Labande, da S1 a S7):</span>
-        <span><i class="mt-diff d1" style="width:auto;min-width:0">MS</i> medio sciatore (fino a 2.2, S1–S2)</span>
-        <span><i class="mt-diff d2" style="width:auto;min-width:0">BS</i> buono sciatore (2.3–3.2, S3)</span>
-        <span><i class="mt-diff d3" style="width:auto;min-width:0">OS</i> ottimo sciatore (da 3.3, da S4)</span>
-        <span>A = alpinistica (attrezzatura da ghiacciaio o difficoltà globale da AD in su)</span>
-      </div>
       <!-- Filtri solo per la tabella delle gite: data-gf = quale filtro, data-v = il valore del pulsante -->
       <div class="mt-filtri-gite">
         <div class="mt-chips" role="group" aria-label="Difficoltà">
@@ -569,6 +564,18 @@
           </thead>
           <tbody data-draw="gite"></tbody>
         </table>
+      </div>
+      <!-- Spiegazioni sotto la tabella, così le gite si vedono subito -->
+      <div class="mt-spiega">
+      <p class="mt-note">Itinerari di scialpinismo di Piemonte, Lombardia, Valle d'Aosta e Svizzera presi da Camptocamp. Clicca sul nome della gita per la descrizione completa su camptocamp.org, e sulla partenza per aprirla in Google Maps. I filtri per regione e la ricerca (nome della gita o della partenza) valgono anche qui.</p>
+      <p class="mt-note">Voti per <b data-draw="giorno-voti">domani</b>, da 1 a 10, con tre profili: <b>Powder Seeker</b> (conta soprattutto la neve fresca), <b>Equilibrato</b> (neve, vento e sole con lo stesso peso) e <b>Sun Lover</b> (conta soprattutto il bel tempo). Passa con il mouse su un voto, o toccalo, per il dettaglio. "escl." = gita esclusa (pericolo valanghe 4–5, vento oltre 50 km/h o meno di 20 cm di neve alla partenza: misurata dalle stazioni vicine alla stessa quota, oppure, se non ce ne sono, sotto 20 cm sia per il modello meteo sia per la stima dalla stazione più bassa); ⚠️ = avviso da leggere. Regole in docs/VOTO_GITE.md. È un aiuto a scegliere: non sostituisce il bollettino completo né la valutazione sul posto.</p>
+      <div class="mt-legend">
+        <span>Difficoltà sciistica, scala italiana <b>indicativa</b> ricavata da quella di Camptocamp (tra parentesi: Toponeige, da 1.1 a 5.6, oppure Labande, da S1 a S7):</span>
+        <span><i class="mt-diff d1" style="width:auto;min-width:0">MS</i> medio sciatore (fino a 2.2, S1–S2)</span>
+        <span><i class="mt-diff d2" style="width:auto;min-width:0">BS</i> buono sciatore (2.3–3.2, S3)</span>
+        <span><i class="mt-diff d3" style="width:auto;min-width:0">OS</i> ottimo sciatore (da 3.3, da S4)</span>
+        <span>A = alpinistica (attrezzatura da ghiacciaio o difficoltà globale da AD in su)</span>
+      </div>
       </div>
       <p class="mt-foot">Gite: itinerari di <a href="https://www.camptocamp.org" target="_blank" rel="noopener noreferrer">camptocamp.org</a>, contenuto collaborativo con licenza <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.it" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>: gli autori di ogni itinerario sono nella cronologia della sua pagina. Questo elenco (data/gite.json) è distribuito con la stessa licenza. Quota partenza = quota più bassa dell'itinerario; dislivello = metri in salita. Le gite senza partenza indicata su Camptocamp non hanno il segnaposto sulla mappa né il tempo in auto. Tempi in auto dal centro di Lissone, Milano e Zurigo calcolati con <a href="https://project-osrm.org" target="_blank" rel="noopener noreferrer">OSRM</a> sulle strade di <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a> (ODbL): senza traffico, e senza sapere quali strade sono chiuse d'inverno. Le informazioni possono essere incomplete o superate: verifica sempre la descrizione, il bollettino valanghe e le condizioni sul posto.</p>
     </div>
@@ -770,7 +777,6 @@
   };
   const nelleRegioni = (r) => (!window.mtRegioni.length || window.mtRegioni.includes(r.regione))
     && (r.regione !== 'Svizzera' || !window.mtCantoni.length || window.mtCantoni.includes(cantoneDi(r)));
-  window.mtVuote = false;
   window.mtMisura = 'h72';   // numero nei cerchi della mappa: 'h72', 'h24' o 'hs' (neve al suolo)
   const ridisegna = () => ['righe', 'mappa', 'gite'].forEach((n) => dash.draw(n));
   dash.draw('soglia-neve', (el) => { el.textContent = String(SOGLIA_NEVE_24H_CM); });
@@ -895,7 +901,6 @@
     document.querySelectorAll('.mt-chip[data-misura]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     dash.draw('mappa');
   }));
-  document.querySelectorAll('.mt-vuote').forEach((c) => c.addEventListener('change', () => { window.mtVuote = c.checked; dash.draw('mappa'); }));
   // Layer sotto le stazioni: 'valanghe' (di base), 'sole', 'vento' oppure '' (niente)
   window.mtStrato = 'valanghe';
   window.mtGiorno = 0;          // giorno di Sole e Vento: 0 = il primo giorno dei dati (oggi), 1 = domani...
@@ -1292,7 +1297,7 @@
   });
 </script>
 <script src="voto.js?v=2026-12-17b"></script>
-<script src="mappa.js?v=2026-12-24d"></script>
+<script src="mappa.js?v=2026-12-24e"></script>
 
 </div>
 <script>dash._avvia();</script>

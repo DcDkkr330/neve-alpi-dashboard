@@ -7,12 +7,9 @@
   //   campo = colonna della tabella da leggere; dubbio = campo con il motivo se il valore è sospetto;
   //   soglie = dove cambia il colore (gli stessi 6 colori; la neve al suolo ha valori più grandi, quindi soglie sue)
   const MISURE = {
-    h72: { campo: 'h72', dubbio: 'sospetto', soglie: [0.5, 5, 15, 30, 50, Infinity],
-      titolo: 'Neve caduta nelle ultime 72 ore, stazione per stazione', nota: 'la neve delle ultime 72 ore' },
-    h24: { campo: 'h24', dubbio: 'sospetto24', soglie: [0.5, 5, 15, 30, 50, Infinity],
-      titolo: 'Neve caduta nelle ultime 24 ore, stazione per stazione', nota: 'la neve delle ultime 24 ore' },
-    hs: { campo: 'hs', dubbio: 'sospetto', soglie: [0.5, 30, 70, 120, 200, Infinity],
-      titolo: 'Neve misurata al suolo, stazione per stazione', nota: 'la neve al suolo misurata' },
+    h72: { campo: 'h72', dubbio: 'sospetto', soglie: [0.5, 5, 15, 30, 50, Infinity] },
+    h24: { campo: 'h24', dubbio: 'sospetto24', soglie: [0.5, 5, 15, 30, 50, Infinity] },
+    hs: { campo: 'hs', dubbio: 'sospetto', soglie: [0.5, 30, 70, 120, 200, Infinity] },
   };
   // Testo della legenda per ogni colore: "0", "1–4", ... "50 e oltre"
   const nomeFascia = (soglie, i) => i === 0 ? '0' : i === soglie.length - 1 ? soglie[i - 1] + ' e oltre'
@@ -132,7 +129,7 @@
         if (dx > 60 && dx > 2 * dy) tendina(false);
       }, { passive: true });
       const GRUPPI = [
-        ['Sulla mappa', ['.mt-misure', '.mt-mlegend', '#mappa-stazioni > .mt-opt', '.mt-strati', '.mt-sopra']],
+        ['Sulla mappa', ['.mt-misure', '.mt-mlegend', '.mt-strati', '.mt-sopra']],
         ['Gite', ['.mt-riga-gite', '.mt-filtri-gite']],
         ['Regione e quota', ['.mt-bar']]];
       let spostati = [];
@@ -306,17 +303,15 @@
       const fasciaNeve = (v) => misura.soglie.findIndex((s) => v < s);   // in quale delle 6 fasce cade il valore (0-5)
       const colore = (v) => COLORI[fasciaNeve(v)];
       const piccola = W < 500;   // mappa stretta (telefono): cerchi più piccoli del 18%, se no coprono tutto
-      const raggio = (r) => r.vuota ? (r.vento_forte ? 4 : 3) : RAGGI[fasciaNeve(r.valore)] * (piccola ? 0.82 : 1);
+      const raggio = (r) => RAGGI[fasciaNeve(r.valore)] * (piccola ? 0.82 : 1);
       const conValore = rows.map((r) => {
         const v = r[misura.campo];
         return { ...r, valore: v === null || v === undefined ? null : Math.max(0, Math.round(v)), dubbio: r[misura.dubbio] };
       });
       const conV = conValore.filter((r) => r.valore !== null).sort((a, z) => a.valore - z.valore);
-      const senza = window.mtVuote ? conValore.filter((r) => r.valore === null) : [];
-      const dati = [...senza.map((r) => ({ ...r, vuota: true })), ...conV].map((r) => ({ ...r, xy0: proj([r.lon, r.lat]) }));
-      // Titolo, spiegazione e legenda seguono il pulsante scelto
-      d3.select('.mt-titolo-mappa').text(misura.titolo);
-      d3.select('.mt-nota-misura').text(misura.nota);
+      const dati = conV.map(   // le stazioni senza misura non si mostrano mai
+        (r) => ({ ...r, xy0: proj([r.lon, r.lat]) }));
+      // La legenda segue il pulsante scelto
       d3.selectAll('.mt-mlegend .mt-fascia').text((d, i) => nomeFascia(misura.soglie, i));
 
       const showTip = (ev, r, fisso) => {
@@ -808,20 +803,20 @@
       // Bordo del cerchio: rosso se la raffica (oggi o nelle 72h) supera 30 km/h, arancione se il valore
       // della neve è sospetto, altrimenti bianco. Il tratteggio dice "sospetto" anche quando il bordo è rosso.
       const ROSSO_VENTO = '#ff3b3b';   // lo stesso rosso delle raffiche nella tabella
-      st.select('.mt-tocco').attr('r', (r) => r.vuota ? raggio(r) : Math.max(raggio(r), 10.5));   // i piccoli si toccano come prima
+      st.select('.mt-tocco').attr('r', (r) => Math.max(raggio(r), 10.5));   // i piccoli si toccano come prima
       // Ombra: un cerchio scuro appena più grande e più in basso (un vero filtro sfocato rallenterebbe la mappa)
-      st.select('.mt-ombra').attr('r', (r) => r.vuota ? 0 : raggio(r) + (r.vento_forte ? 1.9 : 1.4));
+      st.select('.mt-ombra').attr('r', (r) => raggio(r) + (r.vento_forte ? 1.9 : 1.4));
       st.select('.mt-cerchio')
         .attr('r', raggio)
         // riempimento: verde se la stazione ha tanta neve e poco vento (r.verde, calcolato in index.html),
         // altrimenti il blu del valore scelto
-        .attr('fill', (r) => r.vuota ? 'var(--cds-chart-muted)' : r.verde ? VERDE[0] : colore(r.valore)[0])
-        .attr('stroke', (r) => r.vento_forte ? ROSSO_VENTO : r.vuota ? 'none' : r.dubbio ? '#e0731a' : '#ffffff')
+        .attr('fill', (r) => r.verde ? VERDE[0] : colore(r.valore)[0])
+        .attr('stroke', (r) => r.vento_forte ? ROSSO_VENTO : r.dubbio ? '#e0731a' : '#ffffff')
         .attr('stroke-width', (r) => r.vento_forte ? 2.5 : r.dubbio ? 2 : 1.3)
         .attr('stroke-dasharray', (r) => r.dubbio ? '3 2' : null);
-      st.select('text').text((r) => r.vuota ? '' : String(r.valore))
-        .attr('font-size', (r) => r.vuota ? 0 : r.valore >= 100 ? (piccola ? 8 : raggio(r) > 11 ? 10.5 : 9.5) : Math.max(8, Math.min(12, raggio(r) + 1.5)))
-        .attr('fill', (r) => r.vuota ? 'none' : r.verde ? VERDE[1] : colore(r.valore)[1]);
+      st.select('text').text((r) => String(r.valore))
+        .attr('font-size', (r) => r.valore >= 100 ? (piccola ? 8 : raggio(r) > 11 ? 10.5 : 9.5) : Math.max(8, Math.min(12, raggio(r) + 1.5)))
+        .attr('fill', (r) => r.verde ? VERDE[1] : colore(r.valore)[1]);
 
       m.place = () => {
         const t = m.t;
