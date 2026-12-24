@@ -209,6 +209,24 @@
       const [xOvest, yNord] = proj([RIQUADRO.ovest, RIQUADRO.nord]), [xEst, ySud] = proj([RIQUADRO.est, RIQUADRO.sud]);
       m.zoom.extent([[0, 0], [W, H]]).translateExtent([[xOvest, yNord], [xEst, ySud]]);
       const path = d3.geoPath(proj);
+      // Se cambia la misura della mappa (telefono girato, barra degli indirizzi che sparisce a schermo intero) cambia
+      // anche il punto dello schermo in cui cade ogni luogo: si corregge la vista, così al centro resta lo stesso posto.
+      const formato = W + 'x' + H, nuovoFormato = m.formato !== formato;
+      if (nuovoFormato) {
+        const v = m.vista;   // com'era la mappa prima: larghezza, altezza, scala e spostamento della proiezione
+        if (v) {
+          const s = proj.scale() / v.scala, [dx, dy] = proj.translate();
+          const adatta = (t) => {
+            const k = t.k / s;
+            if (t.k <= 1 || k <= 1) return d3.zoomIdentity;   // si vedeva tutta la mappa: si continua a vederla tutta
+            return d3.zoomIdentity.translate(t.x + (W - v.W) / 2 - k * (dx - s * v.dx), t.y + (H - v.H) / 2 - k * (dy - s * v.dy)).scale(k);
+          };
+          if (m.tPrima) m.tPrima = adatta(m.tPrima);   // anche la vista a cui si torna chiudendo una traccia
+          m.svg.call(m.zoom.transform, adatta(m.t));
+        }
+        const [dx, dy] = proj.translate();
+        m.formato = formato; m.vista = { W, H, scala: proj.scale(), dx, dy };
+      }
 
       const giro = (g) => {
         if (!g || !/Polygon/.test(g.type) || d3.geoArea(g) <= 2 * Math.PI) return g;
@@ -627,12 +645,9 @@
       // Centinaia di tracce rallentano la mappa. Due rimedi, solo per il disegno (i dati restano interi):
       //  1. da lontano si saltano i punti che sullo schermo cadono a meno di 0,8 pixel dal precedente: non si vedrebbero;
       //  2. si disegnano solo le tracce che si trovano dentro lo schermo (vedi m.place).
-      if (m.lineeW !== W) {   // posizioni calcolate una volta sola, finché la mappa non cambia larghezza (per esempio girando il telefono)
-        if (tA && m.lineeW) {
-          m.daInquadrare = tA;   // la traccia aperta va inquadrata di nuovo, altrimenti finisce fuori dalla mappa
-          const r = W / m.lineeW, v = m.tPrima;   // anche la vista a cui si torna chiudendola segue la nuova misura
-          m.tPrima = d3.zoomIdentity.translate(v.x * r, v.y * r).scale(v.k);
-        }
+      // Posizioni calcolate una volta sola, finché la mappa non cambia larghezza O altezza (se no restano nel posto vecchio)
+      if (nuovoFormato || !m.lineeT) {
+        if (tA && m.lineeW && m.lineeW !== W) m.daInquadrare = tA;   // telefono girato: la traccia aperta va inquadrata di nuovo
         m.lineeW = W; m.lineeT = new Map();
       }
       const preparaT = (x) => {
@@ -807,7 +822,7 @@
         const aggiorna = (nodo, x) => {
           const si = dentro(x);
           if (nodo.__si !== si) { nodo.__si = si; nodo.style.display = si ? '' : 'none'; }
-          if (si && nodo.__liv !== liv + ' ' + W) { nodo.__liv = liv + ' ' + W; nodo.setAttribute('d', disegnoDi(x, liv)); }
+          if (si && nodo.__liv !== liv + ' ' + formato) { nodo.__liv = liv + ' ' + formato; nodo.setAttribute('d', disegnoDi(x, liv)); }
         };
         linee.each(function (l) { aggiorna(this, l.x); });
         tocchi.each(function (x) { aggiorna(this, x); });
