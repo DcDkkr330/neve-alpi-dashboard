@@ -106,8 +106,12 @@
   /* Voto nel riquadro della mappa: si tocca per aprire la nota. ::before allarga l'area per il dito senza cambiare l'aspetto */
   .mt-voto-tocco { position: relative; cursor: pointer; }
   .mt-voto-tocco::before { content: ""; position: absolute; inset: -7px -8px; }
-  .mt-voto-tocco::after { content: " ▾"; opacity: .6; }
-  .mt-voto-tocco[aria-expanded="true"]::after { content: " ▴"; }
+  .mt-voto-tocco::after { content: "▾"; display: inline-block; margin-left: 4px; opacity: .6; }
+  .mt-voto-tocco[aria-expanded="true"]::after { transform: rotate(180deg); }   /* ruotata, non cambiata: la larghezza resta uguale e la tabella non si rimisura */
+  /* Tabella Gite: la nota è un foglietto sopra la tabella, sotto la riga toccata; "sticky" la tiene in vista anche spostando la tabella di lato */
+  .mt-wrap { position: relative; }
+  .mt-foglio-nota { position: absolute; left: 0; pointer-events: none; }
+  .mt-foglio-nota .mt-nota-voto { position: sticky; left: 8px; box-sizing: border-box; margin: 0; font-size: var(--cds-font-size-caption); box-shadow: 0 4px 14px rgba(20,35,60,.28); pointer-events: auto; }
   .mt-nota-voto { white-space: pre-line; margin: 5px 0 6px; padding: 6px 8px; border-left: 3px solid var(--mt-blu); background: color-mix(in srgb, var(--color-panel) 92%, #1f6fd1); color: var(--color-fg); line-height: 1.45; }
   .mt-reg { display: inline-block; font-size: var(--cds-font-size-caption); padding: 1px var(--cds-pad-sm); border-radius: 999px; background: rgba(127,140,160,.15); color: var(--color-fg-muted); white-space: nowrap; }
   .mt-table td.mt-flag, .mt-table td.mt-flag b, .mt-table td.mt-flag .mt-pill { font-style: italic; color: var(--color-warn); }
@@ -473,7 +477,7 @@
     <div class="mt-sec mt-panel" id="elenco-gite">
       <h2>Gite di scialpinismo (<span data-draw="conta-gite">—</span>)</h2>
       <p class="mt-note">Itinerari di scialpinismo di Piemonte, Lombardia, Valle d'Aosta e Svizzera presi da Camptocamp. Clicca sul nome della gita per la descrizione completa su camptocamp.org, e sulla partenza per aprirla in Google Maps. I filtri per regione e la ricerca (nome della gita o della partenza) valgono anche qui.</p>
-      <p class="mt-note">Voti per <b data-draw="giorno-voti">domani</b>, da 1 a 10, con tre profili: <b>Powder Seeker</b> (conta soprattutto la neve fresca), <b>Equilibrato</b> (neve, vento e sole con lo stesso peso) e <b>Sun Lover</b> (conta soprattutto il bel tempo). Passa con il mouse su un voto per il dettaglio. "escl." = gita esclusa (pericolo valanghe 4–5, vento oltre 50 km/h o meno di 20 cm di neve alla partenza: misurata dalle stazioni vicine alla stessa quota, oppure, se non ce ne sono, sotto 20 cm sia per il modello meteo sia per la stima dalla stazione più bassa); ⚠️ = avviso da leggere. Regole in docs/VOTO_GITE.md. È un aiuto a scegliere: non sostituisce il bollettino completo né la valutazione sul posto.</p>
+      <p class="mt-note">Voti per <b data-draw="giorno-voti">domani</b>, da 1 a 10, con tre profili: <b>Powder Seeker</b> (conta soprattutto la neve fresca), <b>Equilibrato</b> (neve, vento e sole con lo stesso peso) e <b>Sun Lover</b> (conta soprattutto il bel tempo). Passa con il mouse su un voto, o toccalo, per il dettaglio. "escl." = gita esclusa (pericolo valanghe 4–5, vento oltre 50 km/h o meno di 20 cm di neve alla partenza: misurata dalle stazioni vicine alla stessa quota, oppure, se non ce ne sono, sotto 20 cm sia per il modello meteo sia per la stima dalla stazione più bassa); ⚠️ = avviso da leggere. Regole in docs/VOTO_GITE.md. È un aiuto a scegliere: non sostituisce il bollettino completo né la valutazione sul posto.</p>
       <div class="mt-legend">
         <span>Difficoltà sciistica, scala italiana <b>indicativa</b> ricavata da quella di Camptocamp (tra parentesi: Toponeige, da 1.1 a 5.6, oppure Labande, da S1 a S7):</span>
         <span><i class="mt-diff d1" style="width:auto;min-width:0">MS</i> medio sciatore (fino a 2.2, S1–S2)</span>
@@ -1183,13 +1187,48 @@
   const cellaVoto = (v, profilo) => {
     const td = document.createElement('td');
     if (!v || (v[profilo] === undefined && !v.escluse.length)) {
-      td.textContent = NA; td.className = 'mt-na';
-      if (v) td.title = dettaglioVoto(v);
-      return td;
-    }
-    td.append(etichettaVoto(v, profilo));
+      td.className = 'mt-na';
+      if (!v) { td.textContent = NA; return td; }
+      const s = document.createElement('span');   // nessun voto, ma la nota spiega perché
+      s.textContent = NA; s.title = dettaglioVoto(v);
+      td.append(s);
+    } else td.append(etichettaVoto(v, profilo));
+    const voto = td.firstChild;
+    voto.classList.add('mt-voto-tocco'); voto.dataset.profilo = profilo;
+    voto.setAttribute('role', 'button'); voto.setAttribute('aria-expanded', 'false');
     return td;
   };
+  // Nota del voto nella tabella: toccando un voto si apre un foglietto sotto la riga, con lo stesso testo del
+  // suggerimento (title). Sta SOPRA la tabella e non in una riga in più: aggiungere una riga farebbe rimisurare
+  // al browser le colonne di quasi 8.000 gite (circa un secondo a ogni tocco). Se ne tiene aperta una sola;
+  // "notaAperta" la ricorda, così se la tabella si ridisegna (sul telefono succede quando sparisce la barra
+  // degli indirizzi) la nota torna al suo posto.
+  let notaAperta = null;   // { gita, profilo }
+  const mostraNota = (tbody) => {
+    const tabella = tbody.closest('table'), cornice = tabella.parentNode;
+    cornice.querySelectorAll('.mt-foglio-nota').forEach((x) => x.remove());
+    tbody.querySelectorAll('.mt-voto-tocco[aria-expanded="true"]').forEach((x) => x.setAttribute('aria-expanded', 'false'));
+    const riga = notaAperta && tbody.querySelector('tr[data-gita="' + notaAperta.gita + '"]');
+    const voto = riga && riga.querySelector('[data-profilo="' + notaAperta.profilo + '"]');
+    if (!voto) { notaAperta = null; return null; }
+    voto.setAttribute('aria-expanded', 'true');
+    const foglio = document.createElement('div'), nota = document.createElement('div');
+    foglio.className = 'mt-foglio-nota'; nota.className = 'mt-nota-voto'; nota.textContent = voto.title;
+    foglio.style.width = tabella.offsetWidth + 'px';
+    foglio.style.top = riga.offsetTop + tabella.offsetTop + riga.offsetHeight + 'px';
+    nota.style.width = Math.min(560, cornice.clientWidth - 16) + 'px';   // larga quanto la parte di tabella che si vede
+    foglio.append(nota); cornice.append(foglio);
+    return nota;
+  };
+  // Un solo ascoltatore per tutta la tabella invece di uno per ognuna delle migliaia di etichette
+  document.querySelector('[data-draw="gite"]').addEventListener('click', (e) => {
+    const voto = e.target.closest('.mt-voto-tocco');
+    if (!voto) return;
+    const gita = voto.closest('tr').dataset.gita, profilo = voto.dataset.profilo;
+    notaAperta = notaAperta && notaAperta.gita === gita && notaAperta.profilo === profilo ? null : { gita, profilo };
+    const nota = mostraNota(e.currentTarget);
+    if (nota) nota.scrollIntoView({ block: 'nearest', inline: 'nearest' });   // per le ultime righe visibili: si scorre quanto basta
+  });
   dash.draw('giorno-voti', (el) => {
     const v = dash.data('voti_gite');
     if (v.status === 'ok') el.textContent = new Date(v.data.giorno + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'numeric' });
@@ -1216,7 +1255,7 @@
     });
     const rows = ordina(conTempi, window.mtOrdineGite);
     tbody.replaceChildren(...rows.map((r) => {
-      const tr = document.createElement('tr');
+      const tr = document.createElement('tr'); tr.dataset.gita = r.id;
       const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; td.className = text === NA ? 'mt-na' : (cls || ''); return td; };
       const nome = document.createElement('td');
       nome.append(linkEsterno(window.mtLinkGita(r), r.nome, 'mt-link'));
@@ -1239,6 +1278,7 @@
       tr.append(nome, cellaVoto(r.voto, 'pw'), cellaVoto(r.voto, 'eq'), cellaVoto(r.voto, 'sl'), reg, cell(fmtCm(r.qpart)), cell(fmtCm(r.qmax)), cell(fmtCm(r.disl)), cell(r.espo || NA, 'mt-sx'), diff, part, cell(window.mtFmtOre(r.autoL)), cell(window.mtFmtOre(r.autoM)), cell(window.mtFmtOre(r.autoZ)));
       return tr;
     }));
+    mostraNota(tbody);
   });
 
   dash.draw('errore', (el) => {
