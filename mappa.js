@@ -282,7 +282,7 @@
       const lg = m.lbl.selectAll('g.mt-rif').data(rif, (r) => r.strato + r.nome).join((e) => {
         const gg = e.append('g').attr('class', 'mt-rif');
         gg.append('path');
-        gg.append('text').attr('font-size', (r) => importante(r) ? 11 : 10).attr('font-weight', (r) => r.strato === 'citta' ? 600 : null).attr('dy', '0.35em')
+        gg.append('text').attr('font-size', (r) => importante(r) ? 11 : 10).attr('dy', '0.35em')
           .attr('paint-order', 'stroke').attr('stroke', '#f6f4ef').attr('stroke-width', 3).attr('stroke-linejoin', 'round');
         return gg;
       });
@@ -294,8 +294,8 @@
         passo: () => d3.symbol(d3.symbolDiamond, 18)(),
       };
       lg.select('path').attr('d', (r) => SIMBOLI[r.strato](r))
-        .attr('fill', (r) => r.strato === 'vetta' ? '#5f4a33' : r.strato === 'passo' ? '#6b5b8a' : '#5b6470');
-      lg.select('text').text((r) => r.nome).attr('fill', (r) => r.strato === 'vetta' ? '#5f4a33' : '#2f3742')
+        .attr('fill', (r) => r.strato === 'vetta' ? '#7a6a58' : r.strato === 'passo' ? '#6b5b8a' : r.strato === 'citta' ? '#87909b' : '#5b6470');
+      lg.select('text').text((r) => r.nome).attr('fill', (r) => r.strato === 'vetta' ? '#7a6a58' : r.strato === 'citta' ? '#6b7480' : '#4a5360')
         .attr('font-style', (r) => r.strato === 'vetta' ? 'italic' : null);
 
       const rows = g.status === 'ok' ? window.mtFiltra(g.data).filter((r) => r.lat !== null) : [];
@@ -323,7 +323,7 @@
       const POSTI_IN_PIU = [[7, -10, 'start'], [7, 10, 'start'], [-7, -10, 'end'], [-7, 10, 'end'], [0, -17, 'middle'], [0, 18, 'middle'], [14, 0, 'start'], [-14, 0, 'end'],
         [12, -16, 'start'], [12, 16, 'start'], [-12, -16, 'end'], [-12, 16, 'end'], [0, -23, 'middle'], [0, 24, 'middle'], [20, 0, 'start'], [-20, 0, 'end']];
       rif.forEach((r) => {
-        larghezza.font = (r.strato === 'vetta' ? 'italic ' : r.strato === 'citta' ? '600 ' : '') + (importante(r) ? 11 : 10) + 'px ' + getComputedStyle(document.body).fontFamily;
+        larghezza.font = (r.strato === 'vetta' ? 'italic ' : '') + (importante(r) ? 11 : 10) + 'px ' + getComputedStyle(document.body).fontFamily;
         r.largo = larghezza.measureText(r.nome).width;
       });
       const perImportanza = [...rif].sort((a, z) => (a.zoom || 1) - (z.zoom || 1) || PESO[a.strato] - PESO[z.strato]);
