@@ -112,7 +112,56 @@
       const icona = bottone.append('svg').attr('width', 14).attr('height', 14).attr('aria-hidden', 'true')
         .append('path').attr('fill', 'none').attr('stroke', 'currentColor').attr('stroke-width', 1.8);
       made.piena = false;
+      // Pannello con pulsanti e filtri, solo a schermo intero. Non sono copie: si SPOSTANO quelli della pagina e uscendo
+      // tornano al loro posto (lo tiene un commento invisibile), così le scelte fatte valgono dentro e fuori.
+      const scena = box.parentNode;
+      const lato = document.createElement('aside'), linguetta = document.createElement('button');
+      lato.className = 'mt-lato'; lato.setAttribute('aria-label', 'Pulsanti e filtri della mappa');
+      linguetta.type = 'button'; linguetta.className = 'mt-linguetta';
+      const tendina = (aperta) => {   // conta solo sul telefono: sul PC il pannello è sempre visibile
+        scena.classList.toggle('mt-aperta', aperta);
+        linguetta.textContent = aperta ? 'Chiudi' : 'Filtri';
+        linguetta.setAttribute('aria-expanded', aperta ? 'true' : 'false');
+      };
+      linguetta.addEventListener('click', () => tendina(!scena.classList.contains('mt-aperta')));
+      box.addEventListener('pointerdown', () => tendina(false));   // toccando la mappa la tendina si nasconde
+      let ditoX = 0, ditoY = 0;   // ... e anche trascinandola verso destra
+      lato.addEventListener('touchstart', (e) => { ditoX = e.touches[0].clientX; ditoY = e.touches[0].clientY; }, { passive: true });
+      lato.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - ditoX, dy = Math.abs(e.changedTouches[0].clientY - ditoY);
+        if (dx > 60 && dx > 2 * dy) tendina(false);
+      }, { passive: true });
+      const GRUPPI = [
+        ['Sulla mappa', ['.mt-misure', '.mt-mlegend', '#mappa-stazioni > .mt-opt', '.mt-strati', '.mt-sopra']],
+        ['Gite', ['.mt-riga-gite', '.mt-filtri-gite']],
+        ['Regione e quota', ['.mt-bar']]];
+      let spostati = [];
+      const pannello = (piena) => {
+        if (piena && !spostati.length) {
+          GRUPPI.forEach(([titolo, pezzi]) => {
+            const h = document.createElement('h3'); h.textContent = titolo; lato.append(h);
+            pezzi.forEach((sel) => {
+              const el = document.querySelector(sel), posto = document.createComment('qui torna ' + sel);
+              el.replaceWith(posto);
+              spostati.push([el, posto]);
+              if (sel === '.mt-mlegend') {   // la legenda dei cerchi è lunga: si apre solo se serve
+                const d = document.createElement('details'), s = document.createElement('summary');
+                s.textContent = 'Legenda dei cerchi'; d.append(s, el); lato.append(d);
+              } else lato.append(el);
+            });
+          });
+          scena.append(lato, linguetta);
+          lato.scrollTop = 0;
+        } else if (!piena && spostati.length) {
+          spostati.forEach(([el, posto]) => posto.replaceWith(el));
+          spostati = [];
+          lato.replaceChildren(); lato.remove(); linguetta.remove();
+        }
+        tendina(false);
+      };
       const schermoIntero = (piena) => {
+        pannello(piena);
+        scena.classList.toggle('mt-piena', piena);
         made.piena = piena;
         box.classList.toggle('mt-piena', piena);
         document.documentElement.classList.toggle('mt-bloccata', piena);   // la pagina sotto non scorre
@@ -127,7 +176,7 @@
         dash.draw('mappa');
         if (made.tracciaAperta) { made.tPrima = d3.zoomIdentity; made.apriTraccia(made.tracciaAperta); }   // La traccia resta inquadrata
         if (!piena) window.scrollTo(0, scorrimento);
-        if (piena && box.requestFullscreen) box.requestFullscreen().catch(() => {});
+        if (piena && scena.requestFullscreen) scena.requestFullscreen().catch(() => {});   // la scena, non la sola mappa: dentro c'è anche il pannello
         if (!piena && document.fullscreenElement) document.exitFullscreen().catch(() => {});
       };
       schermoIntero(false);
@@ -522,7 +571,7 @@
         if (m.fisso && !fisso) return;
         const t = m.tip; t.style('display', null).classed('mt-fisso', !!fisso).html('');
         // Cliccando dove passano tante tracce l'elenco è lungo: scorre dentro la mappa. Quello dei pin resta com'era
-        t.style('max-height', p.daTraccia ? (H - 16) + 'px' : null).style('overflow-y', p.daTraccia ? 'auto' : null);
+        t.style('max-height', p.daTraccia || m.piena ? (H - 16) + 'px' : null).style('overflow-y', p.daTraccia || m.piena ? 'auto' : null);
         m.fisso = fisso ? 'gita ' + p.chiave : null;
         if (fisso) t.append('button').attr('type', 'button').attr('class', 'mt-chiudi').attr('aria-label', 'Chiudi').text('×').on('click', (e) => { e.stopPropagation(); m.chiudi(); });
         t.append('div').attr('class', 'mt-t1').text('Partenza: ' + (p.partenza || 'senza nome'));
