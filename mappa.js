@@ -469,7 +469,7 @@
       const ritaglio = [];
       if (giornoSole) {
         const r = giornoSole;
-        // In Tirolo si chiedono solo i quadrati con una stazione: gli altri valgono null. Per disegnare fino al bordo
+        // In Tirolo si chiedono solo i quadrati con una stazione o la partenza di una gita: gli altri valgono null. Per disegnare fino al bordo
         // del quadrato, ai null si dà il valore del quadrato buono più vicino e poi si ritaglia (soleClip, sotto).
         const buoni = r.sereno.map((v, i) => v === null ? -1 : i).filter((i) => i >= 0);
         const vicino = (i) => d3.least(buoni, (j) => (j % r.nx - i % r.nx) ** 2 + (Math.floor(j / r.nx) - Math.floor(i / r.nx)) ** 2);

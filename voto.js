@@ -123,6 +123,8 @@
     v.zona = z ? z.nome : null;
     v.grado = b ? b.grado : null;
     if (b && b.data !== ctx.giorno) v.avvisi.push('bollettino per il giorno della gita non ancora uscito (grado del ' + b.data.slice(8) + '/' + b.data.slice(5, 7) + ')');
+    // In Vorarlberg (zone AT-08) il grado non c'è: il voto resta, ma con l'avviso (scelta del 27/12/2026)
+    if (z && !b && z.zona.startsWith('AT-08')) v.avvisi.push('pericolo valanghe NON considerato nel voto: in Vorarlberg il grado non è disponibile, guarda il bollettino ufficiale');
     if (v.grado !== null && v.grado > REGOLE.maxGrado) v.escluse.push('pericolo valanghe ' + v.grado);
 
     // Vento della gita = 60% raffica al suolo + 40% vento medio alla quota della vetta
