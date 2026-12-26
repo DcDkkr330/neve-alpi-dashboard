@@ -404,11 +404,10 @@
         ? vz.data.map((z) => ({ ...z, g: giro(z.geom), b: perZona.get(z.zona) || null }))
         : [];
 
-      // Sotto la legenda: per quale giorno vale il bollettino mostrato (AINEVA = zone IT, SLF = zone CH).
-      // Di solito valgono per lo stesso giorno; se no, si scrivono tutti e due.
+      // Sotto la legenda: per quale giorno vale il bollettino mostrato (AINEVA = zone IT, SLF = CH, Tirolo = AT).
+      // Di solito valgono tutti per lo stesso giorno; se no, si scrivono tutti.
       const primaDi = (p) => (vb.status === 'ok' ? vb.data.find((r) => r.zona.startsWith(p)) : null) || null;
-      const bol = primaDi('IT') || primaDi('CH');
-      const bolCH = primaDi('CH');
+      const bollettini = [['AINEVA', primaDi('IT')], ['SLF', primaDi('CH')], ['Tirolo', primaDi('AT')]].filter(([, b]) => b);
       const oggi = new Date().toLocaleDateString('sv');   // 'AAAA-MM-GG' nell'ora del PC/telefono
 
       // ---------------- Aree di Sole (previsioni Open-Meteo)
@@ -490,9 +489,10 @@
         .attr('vector-effect', 'non-scaling-stroke').attr('stroke-linejoin', 'round');
       document.querySelectorAll('.mt-vdata').forEach((el) => {
         const per = (b) => giornoIt(b.data) + (b.data < oggi ? ' (non aggiornato)' : '');
-        el.textContent = !bol ? 'nessun bollettino disponibile'
-          : bolCH && bolCH.data !== bol.data ? 'bollettino AINEVA per ' + per(bol) + ', SLF per ' + per(bolCH)
-            : 'bollettino per ' + per(bol);
+        const stessoGiorno = new Set(bollettini.map(([, b]) => b.data)).size === 1;
+        el.textContent = !bollettini.length ? 'nessun bollettino disponibile'
+          : stessoGiorno ? 'bollettino per ' + per(bollettini[0][1])
+            : 'bollettino ' + bollettini.map(([nome, b]) => nome + ' per ' + per(b)).join(', ');
       });
 
       const showZona = (ev, z, fisso) => {
@@ -508,7 +508,9 @@
           v.append('span').text(g + ' – ' + V_NOMI[g]);
         };
         const b = z.b;
-        if (!b) {
+        if (!b && z.zona.startsWith('AT-08')) {   // Vorarlberg: i suoi dati non hanno una licenza aperta
+          t.append('div').attr('class', 'mt-t2').text('Il grado di questa zona non è riportato qui: guarda il bollettino ufficiale del Vorarlberg.');
+        } else if (!b) {
           t.append('div').attr('class', 'mt-t2').text('Grado di pericolo non pubblicato: la regione pubblica solo note sul blog del bollettino, oppure non c\'è bollettino oggi.');
         } else {
           riga('Pericolo', b.grado);
@@ -520,11 +522,14 @@
           t.append('div').attr('class', 'mt-t2').style('margin', '4px 0 0').text('Bollettino per ' + giornoIt(b.data) + ', pubblicato il ' + oraIt(b.pubblicato));
         }
         if (fisso) {
-          // Zone svizzere (codice CH-...): bollettino SLF; zone italiane: bollettino AINEVA
-          const svizzera = z.zona.startsWith('CH');
+          // Il link dipende dall'inizio del codice della zona: ogni servizio ha il suo bollettino
+          const [testoLink, indirizzo] = z.zona.startsWith('CH') ? ['Apri il bollettino SLF', 'https://www.slf.ch/it/bollettino-valanghe-e-situazione-nivologica/']
+            : z.zona.startsWith('AT-07') ? ['Apri il bollettino del Tirolo', 'https://valanghe.report/bulletin/latest']
+              : z.zona.startsWith('AT-08') ? ['Apri il bollettino del Vorarlberg', 'https://warnung.vorarlberg.at/vtgdb/dist/index.html#//lwd_lagebericht_en.html']
+                : ['Apri il bollettino AINEVA', 'https://bollettini.aineva.it/bulletin/latest'];
           const a = t.append('a').attr('class', 'mt-cam')
-            .attr('href', svizzera ? 'https://www.slf.ch/it/bollettino-valanghe-e-situazione-nivologica/' : 'https://bollettini.aineva.it/bulletin/latest')
-            .attr('target', '_blank').attr('rel', 'noopener noreferrer').text(svizzera ? 'Apri il bollettino SLF' : 'Apri il bollettino AINEVA');
+            .attr('href', indirizzo)
+            .attr('target', '_blank').attr('rel', 'noopener noreferrer').text(testoLink);
           a.on('click', (e) => e.stopPropagation());
         } else {
           t.append('div').attr('class', 'mt-t2').style('margin', '4px 0 0').text('Tocca la zona per il link al bollettino');

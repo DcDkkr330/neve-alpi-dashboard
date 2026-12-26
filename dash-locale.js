@@ -18,7 +18,7 @@
     coordinate:          { file: 'data/coordinate_stazioni.json', tipo: 'righe' },
     basemap:             { file: 'data/basemap_alpi.json',        tipo: 'righe' },
     webcam:              { file: 'data/webcam.json',              tipo: 'righe' },
-    valanghe:            { file: 'data/valanghe.json',            tipo: 'righe' },  // bollettino AINEVA
+    valanghe:            { file: 'data/valanghe.json',            tipo: 'righe' },  // bollettini AINEVA, SLF e Tirolo
     zone_valanghe:       { file: 'data/zone_valanghe.json',       tipo: 'righe' },  // confini delle zone
     sole:                { file: 'data/sole.json',                tipo: 'righe' },  // previsioni Open-Meteo
     vento:               { file: 'data/vento.json',               tipo: 'righe' },  // previsioni Open-Meteo
