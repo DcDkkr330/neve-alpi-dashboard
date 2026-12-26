@@ -55,7 +55,7 @@
       // ridisegnava a ogni movimento (0,8 secondi!); così invece la sposta la scheda grafica, senza scatti.
       const foto = d3.select(box).append('img').attr('class', 'mt-rilievo').attr('alt', '').attr('draggable', 'false')
         .on('load', () => { made.conFoto = true; dash.draw('mappa'); })
-        .attr('src', 'data/rilievo.webp?v=2026-12-23b');
+        .attr('src', 'data/rilievo.webp?v=2026-12-26a');
       // Rilievo dettagliato attorno alla gita, sopra a quello grande (si carica solo se serve)
       const fotoTraccia = d3.select(box).append('div');   // un'immagine per ogni traccia, create quando servono
       const svg = d3.select(box).append('svg').attr('width', '100%');
@@ -193,13 +193,13 @@
         const f = document.createElement('div'); f.className = 'mt-failed'; f.textContent = 'Failed to load'; box.append(f);
         return;
       }
-      // Riquadro mostrato: a ovest e a est si ferma dove finisce il rilievo (data/quote.json), così non resta
-      // una fascia vuota ai lati; a sud il sud del Piemonte, a nord poco sopra l'ultima stazione (Bärenfall, 47,17°).
-      const RIQUADRO = { ovest: 6.3, est: 10.94, sud: 43.9, nord: 47.35 };
-      // L'altezza segue la larghezza: 1,064 = altezza / larghezza del riquadro sulla carta (cambia se cambia RIQUADRO).
-      // La larghezza massima (808 px, in index.html) tiene l'altezza entro 860 px.
+      // Riquadro mostrato: a est arriva a Innsbruck (11,39°), a sud il sud del Piemonte, a nord poco sopra
+      // l'ultima stazione (Sulzberg, 47,52°). Fino al 26/12/2026 si fermava a 10,94° est e 47,35° nord.
+      const RIQUADRO = { ovest: 6.3, est: 11.5, sud: 43.9, nord: 47.58 };
+      // L'altezza segue la larghezza: 1,015 = altezza / larghezza del riquadro sulla carta (cambia se cambia RIQUADRO).
+      // La larghezza massima (847 px, in index.html) tiene l'altezza entro 860 px.
       const W = Math.max(280, box.clientWidth);
-      const H = m.piena ? box.clientHeight : Math.round(W * 1.064);   // a schermo intero: tutta l'altezza
+      const H = m.piena ? box.clientHeight : Math.round(W * 1.015);   // a schermo intero: tutta l'altezza
       m.svg.attr('height', H).attr('viewBox', `0 0 ${W} ${H}`);
       const proj = d3.geoMercator().fitExtent([[0, 0], [W, H]], { type: 'MultiPoint', coordinates: [[RIQUADRO.ovest, RIQUADRO.sud], [RIQUADRO.est, RIQUADRO.nord]] });
       // Non si trascina mai oltre i bordi del riquadro
@@ -270,8 +270,8 @@
 
       // ---------------- Rilievo ombreggiato (data/rilievo.webp, creato da strumenti/crea_rilievo.py)
       // Finché l'immagine non è arrivata si vedono le fasce di quota. Ha la stessa proiezione della mappa:
-      // basta sapere dove cadono i suoi angoli. Larga 2400 px "veri", si rimpicciolisce con scale().
-      const IMMAGINE = { ovest: 6.28, est: 10.96, sud: 43.88, nord: 47.37, larga: 2400 };
+      // basta sapere dove cadono i suoi angoli. Larga 2680 px "veri", si rimpicciolisce con scale().
+      const IMMAGINE = { ovest: 6.28, est: 11.52, sud: 43.88, nord: 47.6, larga: 2680 };
       const [ix0, iy0] = proj([IMMAGINE.ovest, IMMAGINE.nord]), ix1 = proj([IMMAGINE.est, IMMAGINE.nord])[0];
       const scalaFoto = (ix1 - ix0) / IMMAGINE.larga;
 
