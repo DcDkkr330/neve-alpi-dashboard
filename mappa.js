@@ -73,6 +73,7 @@
       const tra = svg.select('defs').append('pattern').attr('id', 'mt-tratti')
         .attr('patternUnits', 'userSpaceOnUse').attr('width', 7).attr('height', 7);
       tra.append('circle').attr('cx', 3.5).attr('cy', 3.5).attr('r', 1.3).attr('fill', '#7d8794');
+      svg.select('defs').append('clipPath').attr('id', 'mt-sole-clip');   // ritaglio del sole: solo i quadrati con i dati
       // Gli strati si disegnano nell'ordine: sfondo, zone valanghe, aree di sole, nomi, stazioni (le stazioni restano sopra)
       const base = svg.append('g');                                   // stati
       const rilievo = svg.append('g').attr('pointer-events', 'none');  // fasce di quota
@@ -465,9 +466,25 @@
       // di una cartina). Per ogni area si fa una griglia di 1 (il punto è dentro) e 0 (è fuori).
       // Le curve sono in "unità di griglia": le convertiamo in longitudine e latitudine.
       let aree = [];
+      const ritaglio = [];
       if (giornoSole) {
         const r = giornoSole;
-        const fasce = r.sereno.map((sereno, i) => fascia(r.sole ? r.sole[i] : sereno, sereno));
+        // In Tirolo si chiedono solo i quadrati con una stazione: gli altri valgono null. Per disegnare fino al bordo
+        // del quadrato, ai null si dà il valore del quadrato buono più vicino e poi si ritaglia (soleClip, sotto).
+        const buoni = r.sereno.map((v, i) => v === null ? -1 : i).filter((i) => i >= 0);
+        const vicino = (i) => d3.least(buoni, (j) => (j % r.nx - i % r.nx) ** 2 + (Math.floor(j / r.nx) - Math.floor(i / r.nx)) ** 2);
+        const fasce = r.sereno.map((v, i) => { const j = v === null ? vicino(i) : i; return j === undefined ? 0 : fascia(r.sole ? r.sole[j] : r.sereno[j], r.sereno[j]); });
+        // Rettangoli del ritaglio: per ogni riga i tratti di quadrati con i dati, uno accanto all'altro
+        for (let y = 0; y < r.ny; y++) {
+          for (let x = 0; x < r.nx; x++) {
+            if (r.sereno[y * r.nx + x] === null) continue;
+            const da = x;
+            while (x + 1 < r.nx && r.sereno[y * r.nx + x + 1] !== null) x++;
+            const [x0, y0] = proj([r.lon0 + (da - 0.5) * r.passo, r.lat0 + (y + 0.5) * r.passo]);
+            const [x1, y1] = proj([r.lon0 + (x + 0.5) * r.passo, r.lat0 + (y - 0.5) * r.passo]);
+            ritaglio.push([x0, y0 - 0.2, x1 - x0, y1 - y0 + 0.4]);   // 0,2 px in più: niente fessure tra le righe
+          }
+        }
         const inGradi = (anello) => anello.map(([x, y]) => [r.lon0 + (x - 0.5) * r.passo, r.lat0 + (y - 0.5) * r.passo]);
         const area = (nome, dentro) => {
           const c = d3.contours().size([r.nx, r.ny]).thresholds([0.5])(fasce.map((f) => dentro(f) ? 1 : 0))[0];
@@ -481,7 +498,10 @@
         sole: { fill: '#ffe680', op: 0.35, stroke: 'none' },
         pieno: { fill: '#ffc400', op: 0.35, stroke: '#d9a300' },
       };
+      m.svg.select('#mt-sole-clip').selectAll('rect').data(ritaglio).join('rect')
+        .attr('x', (d) => d[0]).attr('y', (d) => d[1]).attr('width', (d) => d[2]).attr('height', (d) => d[3]);
       m.sole.selectAll('path').data(aree, (a) => a.nome).join('path')
+        .attr('clip-path', 'url(#mt-sole-clip)')
         .attr('d', (a) => path(a.g))
         .attr('fill', (a) => S_STILE[a.nome].fill)
         .attr('fill-opacity', (a) => S_STILE[a.nome].op)
