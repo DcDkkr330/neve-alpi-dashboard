@@ -644,7 +644,7 @@
       const MAX_ELENCO = 12;   // oltre, il riquadro diventerebbe troppo lungo
       // Di chi è la traccia: in piccolo, ma obbligatorio per le licenze
       const firmaTraccia = (dove, tr) => dove.append('div').attr('class', 'mt-autore').text(tr.autore ? 'Traccia di ' + tr.autore + ' · ' : 'Traccia dell’itinerario · ')
-        .node().append(window.mtLinkEsterno(tr.url, 'camptocamp.org'), ' · ', window.mtLinkEsterno(tr.url_licenza, tr.licenza));
+        .node().append(window.mtLinkEsterno(tr.url, new URL(tr.url).hostname.replace('www.', '')), ' · ', window.mtLinkEsterno(tr.url_licenza, tr.licenza));
       // Col dito non si può "passare sopra" al voto: toccandolo, la stessa nota (title) si apre sotto la gita.
       // Un altro tocco la chiude; se ne tiene aperta una sola alla volta.
       const notaAlTocco = (voto) => {
@@ -713,7 +713,9 @@
       };
       // ---------------- Tracce di alcune gite (data/tracce.json)
       const pt = dash.data('tracce');
-      const tracce = pt.status === 'ok' ? pt.data : [];
+      // Più quelle private, che esistono solo sul PC: sul sito pubblico questo elenco è sempre vuoto
+      const priv = dash.data('tracce_private').data || [];
+      const tracce = (pt.status === 'ok' ? pt.data : []).concat(priv);
       const tA = m.tracciaAperta;
       // Con la casellina "Mostra tracce" si disegnano tutte quelle delle gite scelte coi filtri; se no solo quella aperta
       const tutte = !!window.mtMostraTracce;
@@ -722,6 +724,7 @@
       // I percorsi pesano: si scaricano la prima volta che servono; quando arrivano la mappa si ridisegna da sola
       const pp = dash.data('tracce_punti');
       const percorsi = pp.status === 'ok' ? pp.data[0] : null;
+      if (percorsi) priv.forEach((x) => { percorsi[x.punti] = x.tratti; });   // le private hanno i punti nello stesso file
       if (scelteT.length && !percorsi && !m.chiestiPercorsi) { m.chiestiPercorsi = true; dash.refresh('tracce_punti'); }
       const mostrate = percorsi ? scelteT.filter((x) => percorsi[x.punti]) : [];
       mostrate.sort((a, b) => (a === tA) - (b === tA));   // la traccia aperta per ultima: chi è disegnato dopo sta sopra

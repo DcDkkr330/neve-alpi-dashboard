@@ -32,6 +32,10 @@
     tracce_punti:        { file: 'data/tracce_punti.json',        tipo: 'righe', suDomanda: true },  // i percorsi
   };
 
+  // Tracce GPX aggiunte a mano (strumenti/importa_gpx.py), da usare solo in privato: il file esiste solo sul PC,
+  // quindi si chiede soltanto quando la pagina è aperta da qui e mai dal sito pubblico.
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) FONTI.tracce_private = { file: 'data/tracce_private.json', tipo: 'righe' };
+
   const stato = {};      // id -> {status, data, message}
   const loaders = {};    // id -> fn
   const calcs = {};      // id -> {inputs, fn}

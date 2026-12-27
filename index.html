@@ -14,7 +14,7 @@
      invece di usare la copia vecchia che tiene in memoria (cache). -->
 <link rel="stylesheet" href="tema.css?v=2026-12-07">
 <script src="d3.min.js"></script>
-<script src="dash-locale.js?v=2026-12-26b"></script>
+<script src="dash-locale.js?v=2026-12-27"></script>
 </head>
 <body>
 <div id="dash-root" lang="it">
@@ -906,7 +906,7 @@
     const t = dash.data('tracce');
     el.textContent = '';
     if (t.status !== 'ok' || !t.data.length) return;
-    const itin = t.data.find((x) => !x.autore), usc = t.data.filter((x) => x.autore);
+    const itin = t.data.find((x) => !x.autore), usc = t.data.filter((x) => x.autore && x.punti.startsWith('outings')), perm = t.data.filter((x) => x.punti.startsWith('autorizzate'));
     el.append('Tracce delle gite da camptocamp.org.');
     if (itin) el.append(' Quelle degli itinerari sono contenuto collaborativo (', window.mtLinkEsterno(itin.url_licenza, itin.licenza), '), alleggerite dei punti superflui.');
     if (usc.length) {
@@ -917,6 +917,8 @@
       d.append(tit, [...new Set(usc.map((x) => x.autore))].sort((a, z) => a.localeCompare(z, 'it')).join(', ') + '.');
       el.append(d);
     }
+    // Tracce di altri siti, pubblicate con il consenso dell'autore: una per una, con nome e link
+    perm.forEach((x) => el.append(' ' + x.titolo + ': traccia di ' + x.autore + ', ', window.mtLinkEsterno(x.url, new URL(x.url).hostname.replace('www.', '')), ', ' + x.licenza + '.'));
   });
   const casellaTracce = document.querySelector('.mt-mostra-tracce');
   window.mtMostraTracce = false;   // tutte le tracce insieme sulla mappa
@@ -1333,7 +1335,7 @@
   });
 </script>
 <script src="voto.js?v=2026-12-27"></script>
-<script src="mappa.js?v=2026-12-27"></script>
+<script src="mappa.js?v=2026-12-27b"></script>
 
 </div>
 <script>dash._avvia();</script>
